@@ -55,6 +55,7 @@ export const api = {
   /* -------------------------------------------------------------- 导演接口 */
   getConfig: () => req('/api/config').then((d) => d.config),
   saveConfig: (patch) => postJSON('/api/config', patch).then((d) => d.config),
+  listModels: () => req('/api/models').then((d) => d.models || []),
 
   /** 把整包消息交给服务器，由服务器带着 API Key 去调模型 */
   chat: (payload) => postJSON('/api/director/chat', payload),
