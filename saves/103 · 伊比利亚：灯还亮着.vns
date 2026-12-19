@@ -28,7 +28,7 @@
 
 @label start
 @text speed:30
-@letterbox on
+@letterbox off
 
 @bg 伊比利亚·悬崖海岸·夜晚 with fade:1600
 @wait 1200

@@ -27,7 +27,7 @@
 
 @label start
 @text speed:30
-@letterbox on
+@letterbox off
 
 @bg 哥伦比亚·都市高楼群·雨夜 with fade:1600
 @wait 1200

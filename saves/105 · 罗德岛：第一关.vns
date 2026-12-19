@@ -27,7 +27,7 @@
 
 @label start
 @text speed:30
-@letterbox on
+@letterbox off
 
 @bg 罗德岛接待大厅·白天 with fade:1600
 @wait 1000

@@ -28,7 +28,7 @@
 
 @label start
 @text speed:30
-@letterbox on
+@letterbox off
 
 @bg 雷姆必拓·工业街区·白昼 with fade:1600
 @wait 1000
