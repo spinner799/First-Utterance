@@ -1,5 +1,8 @@
 # 首言 · First Utterance —— 可玩测试版 v0.2.0
 
+> **下载整包**：[GitHub Release v0.2.0](https://github.com/spinner799/First-Utterance/releases/tag/v0.2.0)（rar，986 MB）
+> 或点仓库右上角 **Code → Download ZIP**（1,909 个文件，含全部素材）。
+
 一部**文字驱动的视觉小说引擎**：你写下自己的言行，导演模型接着写剧情，画面、台词、状态栏一起往下走。
 本包带着完整的《泰拉大地》世界与五个可玩开头——解压、填上你自己的 API Key，就能开始。
 
