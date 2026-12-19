@@ -101,6 +101,15 @@ saves/                   只有 101 105 五个可玩开头（不含任何测试�
 
 ---
 
+## 给一起开发的人（请先看）
+
+- **不要把 `config/director.json` 提交进仓库**。你在界面里填的 API Key 会存进这个文件；它已在 `.gitignore` 里，正常的 `git add -A` 不会带上它。
+- 新克隆下来没有 `config/director.json` 也没关系：服务器会用默认配置启动，你第一次在「导演接口」里保存时，它就会被生成。想手动准备，可以复制模板：`config/director.example.json` → `config/director.json`。
+- `saves/*.chats.json` 是个人的游玩记录，也在 `.gitignore` 里，别提交。
+- 提交前扫一眼 `git status` 或 `git diff --cached --name-only`，确认没有 `config/director.json`。
+
+---
+
 ## 一个小提醒
 
 这是「可玩测试版」，不是完成品：

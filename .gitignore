@@ -1,0 +1,5 @@
+# 本地配置（含你自己的 API Key）—— 不要提交
+config/director.json
+
+# 本地游玩记录（每个玩家自己的剧情进度）
+saves/*.chats.json
