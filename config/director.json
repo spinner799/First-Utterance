@@ -1,0 +1,21 @@
+{
+  "provider": "deepseek",
+  "baseUrl": "https://api.deepseek.com",
+  "apiKey": "",
+  "model": "deepseek-flash",
+  "temperature": 1,
+  "maxTokens": 302081,
+  "contextLimit": 1314816,
+  "historyLimit": 20,
+  "reasoningEffort": "",
+  "mock": false,
+  "prompts": {
+    "system": "",
+    "behavior": "",
+    "outputFormat": "",
+    "statusBar": "",
+    "cheatsheet": "",
+    "stage": "",
+    "contextTemplate": ""
+  }
+}
