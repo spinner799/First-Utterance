@@ -1,0 +1,100 @@
+/* ==========================================================================
+   首言 · 设计令牌（舟味 v2）
+   --------------------------------------------------------------------------
+   视觉语言取自用户给的 13 张参考图（危机合约海报 / 行动记录 / 剧情画面 /
+   白底技术线稿 / 黑标签条），共性是：
+     · 底色是白与浅灰纸面，黑是大色块（标签条、编号圆点、图标块）
+     · 唯一的高饱和强调色是钴蓝；金、红只做语义色；橙色只是极小的一个点
+     · 细线稿：标尺刻度、十字准星、选区框与角标、点阵、网点、条码、编号
+     · 三套字体并行：粗窄无衬线大写（标题）/ 衬线展示体（大数字）/
+       等宽小字（宽字距标注）；中文正文偏细、字距拉开
+     · 直角为主，只在单角切一刀；不用满屏斜切
+     · 剧情界面反过来是极简深色：没有对话框，只有名字和字
+   ========================================================================== */
+
+:root {
+  /* ---- 纸面 ---- */
+  --ak-void: #f7f7f5; /* 凹下去的底：输入框、代码块 */
+  --ak-bg: #e9e9e6; /* 页面 */
+  --ak-bg-1: #ffffff; /* 面板 / 行 */
+  --ak-bg-2: #f2f2ef; /* 次级填充 */
+  --ak-bg-3: #e4e4e0; /* 悬停 / 选中 */
+  --ak-bg-4: #d3d3ce;
+
+  /* ---- 线 ---- */
+  --ak-line: rgba(17, 18, 21, 0.12);
+  --ak-line-2: rgba(17, 18, 21, 0.24);
+  --ak-line-3: rgba(17, 18, 21, 0.62);
+
+  /* ---- 字 ---- */
+  --ak-text: #14161a;
+  --ak-text-2: #4b4f57;
+  --ak-text-3: #8a8e96;
+  --ak-ink: #111216; /* 黑色块 */
+  --ak-white: #ffffff;
+
+  /* ---- 强调色 ---- */
+  --ak-blue: #1f3fd0;
+  --ak-blue-hi: #3252ea;
+  --ak-blue-lo: #172f9e;
+  --ak-blue-dim: rgba(31, 63, 208, 0.08);
+  --ak-dot: #ff6a13; /* 橙：只出现在小圆点上 */
+
+  --ak-cyan: #2b7f9c; /* 系统态 */
+  --ak-cyan-dim: rgba(43, 127, 156, 0.1);
+  --ak-amber: #a37c22; /* 金 */
+  --ak-amber-dim: rgba(163, 124, 34, 0.12);
+  --ak-red: #c5372c;
+  --ak-red-dim: rgba(197, 55, 44, 0.08);
+  --ak-green: #1c8a56;
+  --ak-green-dim: rgba(28, 138, 86, 0.09);
+
+  /* ---- 按钮（深色舞台里会整体翻一遍） ---- */
+  --ak-btn-bg: #ffffff;
+  --ak-btn-bd: rgba(17, 18, 21, 0.62);
+  --ak-btn-fg: #14161a;
+  --ak-btn-bg-hi: #111216;
+  --ak-btn-fg-hi: #ffffff;
+
+  /* ---- 字体 ---- */
+  --ak-font: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "HarmonyOS Sans SC",
+    "Source Han Sans SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+  /* 粗窄无衬线：标题与大写标注 */
+  --ak-font-en: "Bahnschrift", "DIN Alternate", "Oswald", "Roboto Condensed", "Arial Narrow",
+    "Segoe UI", sans-serif;
+  /* 等宽小字：编号、时间、状态 */
+  --ak-font-mono: "Cascadia Mono", "Consolas", "JetBrains Mono", "SFMono-Regular", Menlo,
+    "Courier New", monospace;
+  /* 衬线展示体：页头的大数字 */
+  --ak-font-serif: Georgia, "Times New Roman", "Songti SC", "STSong", "SimSun",
+    "Noto Serif CJK SC", "Source Han Serif SC", serif;
+
+  /* ---- 动效 ---- */
+  --ak-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ak-ease-out: cubic-bezier(0.16, 0.84, 0.44, 1);
+  --ak-dur: 200ms;
+
+  /* ---- 形状：直角 + 单角切 ---- */
+  --cut-xs: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  --cut-sm: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  --cut-md: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  --cut-lg: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  --cut-br: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  --cut-tri: polygon(0 0, 100% 0, 0 100%);
+  --cut-hex: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+
+  --ak-shadow: 0 18px 50px rgba(17, 18, 21, 0.18);
+  --ak-focus: 0 0 0 3px rgba(31, 63, 208, 0.16);
+
+  /* ---- 纹理 ---- */
+  --ak-dots: radial-gradient(circle at 1px 1px, rgba(17, 18, 21, 0.16) 1px, transparent 1.3px);
+  --ak-grid: linear-gradient(rgba(17, 18, 21, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 18, 21, 0.045) 1px, transparent 1px);
+  --ak-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* ---- 层级 ---- */
+  --ak-z-topbar: 40;
+  --ak-z-player: 200;
+  --ak-z-modal: 900;
+  --ak-z-toast: 950;
+}
