@@ -50,7 +50,9 @@ export class PluginHost {
   writeEnabled(ids) {
     const file = path.join(this.root, CONFIG_REL);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ enabled: ids }, null, 2), 'utf8');
+    const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ enabled: ids }, null, 2), 'utf8');
+    fs.renameSync(tmp, file);
   }
 
   isEnabled(id, enabledList) {

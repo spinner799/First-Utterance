@@ -36,7 +36,7 @@ const MAX_UPLOAD = 64 * 1024 * 1024; // 64MB
 /** 素材分类：目录 + 中文名 + 允许的扩展名（null = 不限） */
 const ASSET_TYPES = {
   sprites: { dir: path.join(ASSETS_DIR, 'sprites'), label: '立绘', ext: ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif'] },
-  characters: { dir: path.join(ASSETS_DIR, 'characters'), label: '角色卡', ext: null },
+  characters: { dir: path.join(ASSETS_DIR, 'characters'), label: '角色卡', ext: ['.json'] },
   backgrounds: { dir: path.join(ASSETS_DIR, 'backgrounds'), label: '背景图', ext: ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif'] },
   audio: { dir: path.join(ASSETS_DIR, 'audio'), label: '音频', ext: ['.mp3', '.ogg', '.wav', '.m4a', '.flac'] },
 };
@@ -132,10 +132,14 @@ function readBody(req, limit = MAX_UPLOAD) {
 }
 
 async function readJSON(req) {
+  const ct = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (ct !== 'application/json') {
+    throw Object.assign(new Error('请求必须使用 Content-Type: application/json'), { status: 415 });
+  }
   const buf = await readBody(req, 32 * 1024 * 1024);
   if (!buf.length) return {};
   try {
-    return JSON.parse(buf.toString('utf8'));
+    return JSON.parse(buf.toString('utf8').replace(/^\uFEFF/, ''));
   } catch (err) {
     throw Object.assign(new Error('JSON 解析失败：' + err.message), { status: 400 });
   }
@@ -161,6 +165,74 @@ async function statSafe(file) {
   } catch {
     return null;
   }
+}
+
+// --------------------------------------------------- 安全、原子写入与串行锁
+
+const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+const ALLOW_LAN = process.env.ALLOW_LAN === '1';
+
+function hostnameOf(value) {
+  try {
+    return new URL(String(value).includes('://') ? String(value) : `http://${value}`).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** Host 校验：防 DNS rebinding；默认只接受本机回环地址，局域网访问需显式 ALLOW_LAN=1 */
+function isAllowedHost(hostHeader) {
+  if (ALLOW_LAN) return true;
+  return LOOPBACK_HOSTNAMES.has(hostnameOf(hostHeader));
+}
+
+/** Origin / Sec-Fetch-Site 校验：拒绝跨站写请求（CSRF） */
+function isAllowedOrigin(req) {
+  const site = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (site === 'cross-site') return false;
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const u = new URL(origin);
+    const h = u.hostname.toLowerCase();
+    if (LOOPBACK_HOSTNAMES.has(h)) return true;
+    if (ALLOW_LAN) {
+      const reqHost = hostnameOf(req.headers.host || '');
+      return !!reqHost && h === reqHost;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/** 归一化模型接口地址：去掉末尾斜杠，以及误填的 /chat/completions */
+function normalizeBaseUrl(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/chat\/completions$/i, '')
+    .replace(/\/+$/, '');
+}
+
+/** 先写同目录临时文件再 rename，避免写一半崩溃留下半截文件 */
+async function writeFileAtomic(file, data) {
+  const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  try {
+    await fsp.writeFile(tmp, data);
+    await fsp.rename(tmp, file);
+  } catch (err) {
+    await fsp.rm(tmp, { force: true }).catch(() => {});
+    throw err;
+  }
+}
+
+/** 写操作串行化：避免并发读改写互相覆盖 */
+let writeTail = Promise.resolve();
+function withWriteLock(task) {
+  const run = writeTail.then(task, task);
+  writeTail = run.then(() => {}, () => {});
+  return run;
 }
 
 // ------------------------------------------------------- 存档摘要（轻量解析）
@@ -291,7 +363,20 @@ async function handleSaves(req, res, url) {
     if (!src || !dst) return sendJSON(res, 400, { ok: false, error: '非法的存档名' });
     if (src === dst) return sendJSON(res, 200, { ok: true, id: to });
     if (await statSafe(dst)) return sendJSON(res, 409, { ok: false, error: '同名存档已存在：' + to });
+    // 剧情记录、旧单线记录等附属文件跟着一起改名，避免历史「消失」成孤儿文件
+    const sidecarMoves = [];
+    for (const suffix of ['.story.json', '.chats.json', '.slots.json']) {
+      const a = resolveInside(SAVES_DIR, `${from}${suffix}`);
+      const b = resolveInside(SAVES_DIR, `${to}${suffix}`);
+      if (a && (await statSafe(a))) {
+        if (b && (await statSafe(b))) {
+          return sendJSON(res, 409, { ok: false, error: '同名存档的附属文件已存在：' + to + suffix });
+        }
+        if (b) sidecarMoves.push([a, b]);
+      }
+    }
     await fsp.rename(src, dst);
+    for (const [a, b] of sidecarMoves) await fsp.rename(a, b);
     return sendJSON(res, 200, { ok: true, id: to });
   }
 
@@ -305,7 +390,7 @@ async function handleSaves(req, res, url) {
     return sendJSON(res, 409, { ok: false, error: '同名存档已存在：' + file });
   }
   const content = typeof body.content === 'string' ? body.content : '';
-  await fsp.writeFile(full, content, 'utf8');
+  await writeFileAtomic(full, content);
   return sendJSON(res, 200, { ok: true, id: file, created: !exists, size: Buffer.byteLength(content, 'utf8') });
 }
 
@@ -345,7 +430,7 @@ function emptyLorebook() {
 
 async function readJSONFile(file, fallback) {
   try {
-    const text = await fsp.readFile(file, 'utf8');
+    const text = (await fsp.readFile(file, 'utf8')).replace(/^\uFEFF/, '');
     return JSON.parse(text);
   } catch {
     return fallback;
@@ -424,11 +509,10 @@ async function handleWorlds(req, res, url) {
     world.name = world.name || target.safe;
     world.createdAt = Date.now();
     world.updatedAt = Date.now();
-    await fsp.writeFile(path.join(target.dir, WORLD_FILES.world), JSON.stringify(world, null, 2), 'utf8');
-    await fsp.writeFile(
+    await writeFileAtomic(path.join(target.dir, WORLD_FILES.world), JSON.stringify(world, null, 2));
+    await writeFileAtomic(
       path.join(target.dir, WORLD_FILES.lorebook),
-      JSON.stringify(body.lorebook || emptyLorebook(), null, 2),
-      'utf8'
+      JSON.stringify(body.lorebook || emptyLorebook(), null, 2)
     );
     return sendJSON(res, 200, { ok: true, id: target.safe, world });
   }
@@ -448,9 +532,9 @@ async function handleWorlds(req, res, url) {
     world.id = target.safe;
     world.name = world.name || target.safe;
     world.updatedAt = Date.now();
-    await fsp.writeFile(path.join(target.dir, WORLD_FILES.world), JSON.stringify(world, null, 2), 'utf8');
+    await writeFileAtomic(path.join(target.dir, WORLD_FILES.world), JSON.stringify(world, null, 2));
     if (body.lorebook) {
-      await fsp.writeFile(path.join(target.dir, WORLD_FILES.lorebook), JSON.stringify(body.lorebook, null, 2), 'utf8');
+      await writeFileAtomic(path.join(target.dir, WORLD_FILES.lorebook), JSON.stringify(body.lorebook, null, 2));
     }
     return sendJSON(res, 200, { ok: true, id: target.safe });
   }
@@ -466,7 +550,7 @@ async function handleWorlds(req, res, url) {
     world.id = to.safe;
     world.name = body.name || to.safe;
     world.updatedAt = Date.now();
-    await fsp.writeFile(path.join(to.dir, WORLD_FILES.world), JSON.stringify(world, null, 2), 'utf8');
+    await writeFileAtomic(path.join(to.dir, WORLD_FILES.world), JSON.stringify(world, null, 2));
     return sendJSON(res, 200, { ok: true, id: to.safe });
   }
 
@@ -503,7 +587,22 @@ const DEFAULT_CONFIG = {
 const REASONING_EFFORTS = ['', 'none', 'low', 'high', 'max'];
 
 async function readConfig() {
-  const stored = await readJSONFile(CONFIG_FILE, null);
+  let stored = null;
+  try {
+    const text = (await fsp.readFile(CONFIG_FILE, 'utf8')).replace(/^\uFEFF/, '');
+    stored = JSON.parse(text);
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) throw new Error('配置根节点必须是 JSON 对象');
+  } catch (err) {
+    if (err && err.code === 'ENOENT') {
+      stored = null; // 文件不存在 = 首次使用，走默认值
+    } else {
+      // 文件存在但损坏：报错而不是静默回退默认值（否则下次保存会覆盖掉原配置）
+      throw Object.assign(new Error(`配置文件 config/director.json 读取/解析失败，原文件保持未动：${err.message}`), {
+        status: 500,
+        code: 'CONFIG_INVALID',
+      });
+    }
+  }
   return Object.assign({}, DEFAULT_CONFIG, stored || {}, {
     prompts: Object.assign({}, DEFAULT_CONFIG.prompts, (stored && stored.prompts) || {}),
   });
@@ -538,8 +637,17 @@ async function handleConfig(req, res) {
   const body = await readJSON(req);
   const cfg = await readConfig();
 
-  for (const key of ['provider', 'baseUrl', 'model']) {
+  for (const key of ['provider', 'model']) {
     if (typeof body[key] === 'string' && body[key].trim()) cfg[key] = body[key].trim();
+  }
+  if (typeof body.baseUrl === 'string' && body.baseUrl.trim()) {
+    const normalized = normalizeBaseUrl(body.baseUrl);
+    let parsed = null;
+    try { parsed = new URL(normalized); } catch { /* 下面统一报错 */ }
+    if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
+      return sendJSON(res, 400, { ok: false, error: '接口地址不是合法的 http(s) URL' });
+    }
+    cfg.baseUrl = normalized;
   }
   if (Number.isFinite(Number(body.temperature))) cfg.temperature = Math.max(0, Math.min(2, Number(body.temperature)));
   // 输出长度：对齐模型上限（DeepSeek 当前 384K）
@@ -563,7 +671,7 @@ async function handleConfig(req, res) {
   // apiKey：不传 = 不动；传空字符串 = 清除；传内容 = 更新
   if (typeof body.apiKey === 'string') cfg.apiKey = body.apiKey.trim();
 
-  await fsp.writeFile(CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf8');
+  await writeFileAtomic(CONFIG_FILE, JSON.stringify(cfg, null, 2));
   return sendJSON(res, 200, { ok: true, config: publicConfig(cfg) });
 }
 
@@ -613,6 +721,64 @@ function mockDirector(body) {
   return `<自然文本>\n${narration}\n</自然文本>\n<剧本文本>\n${script}\n</剧本文本>\n<状态栏>\n${status}\n</状态栏>`;
 }
 
+/** 用已保存的接口地址与 Key 向 OpenAI 兼容的 /models 拉取模型列表（Key 只在服务端使用） */
+async function handleModels(req, res) {
+  if (req.method !== 'GET') return sendJSON(res, 405, { ok: false, error: '请使用 GET' });
+  const cfg = await readConfig();
+  if (!cfg.apiKey) {
+    return sendJSON(res, 400, { ok: false, error: '还没有配置 API Key，请先填写并保存', code: 'NO_API_KEY' });
+  }
+  const baseUrl = normalizeBaseUrl(cfg.baseUrl);
+  if (!baseUrl) {
+    return sendJSON(res, 400, { ok: false, error: '还没有配置接口地址，请先填写并保存', code: 'NO_BASE_URL' });
+  }
+  const url = `${baseUrl}/models`;
+  let upstream;
+  try {
+    upstream = await fetch(url, {
+      headers: { Authorization: `Bearer ${cfg.apiKey}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (err) {
+    return sendJSON(res, 502, {
+      ok: false,
+      error: `连不上模型接口（${url}）：${err.message}`,
+      code: 'UPSTREAM_UNREACHABLE',
+    });
+  }
+  const text = await upstream.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { /* 保持 null */ }
+  if (!upstream.ok || !data) {
+    const upstreamStatus = upstream.status;
+    const msg = (data && (data.error?.message || data.message)) || text.slice(0, 400) || `HTTP ${upstreamStatus}`;
+    const prefix = upstreamStatus === 401 || upstreamStatus === 403
+      ? '模型接口鉴权失败（API Key 无效或无权限）'
+      : upstreamStatus === 404
+        ? '该接口地址不支持模型列表（/models 不存在）'
+        : upstreamStatus === 429
+          ? '模型接口限流或额度不足'
+          : '获取模型列表失败';
+    return sendJSON(res, 502, {
+      ok: false,
+      error: `${prefix}（HTTP ${upstreamStatus}）：${msg}`,
+      code: 'UPSTREAM_ERROR',
+      status: upstreamStatus,
+      upstreamStatus,
+    });
+  }
+  const raw = Array.isArray(data) ? data
+    : Array.isArray(data.data) ? data.data
+      : Array.isArray(data.models) ? data.models : [];
+  const models = [...new Set(
+    raw
+      .map((m) => (typeof m === 'string' ? m : (m && (m.id || m.name || m.model))))
+      .filter((x) => typeof x === 'string' && x.trim())
+      .map((x) => x.trim())
+  )].sort((a, b) => a.localeCompare(b));
+  return sendJSON(res, 200, { ok: true, models, count: models.length });
+}
+
 async function handleDirectorChat(req, res) {
   if (req.method !== 'POST') return sendJSON(res, 405, { ok: false, error: '请使用 POST' });
   const body = await readJSON(req);
@@ -643,17 +809,24 @@ async function handleDirectorChat(req, res) {
     });
   }
 
-  const baseUrl = String(cfg.baseUrl || '').replace(/\/+$/, '');
+  const baseUrl = normalizeBaseUrl(cfg.baseUrl);
   const url = `${baseUrl}/chat/completions`;
   const reasoningEffort =
     typeof body.reasoningEffort === 'string' && REASONING_EFFORTS.includes(body.reasoningEffort)
       ? body.reasoningEffort
       : cfg.reasoningEffort || '';
+  const reqTemperature = Number(body.temperature);
+  const temperature = Number.isFinite(reqTemperature) ? Math.max(0, Math.min(2, reqTemperature)) : cfg.temperature;
+  const reqMaxTokens = Number(body.maxTokens);
+  const maxTokens = Number.isFinite(reqMaxTokens)
+    ? Math.max(1, Math.min(DEEPSEEK_LIMITS.maxOutput, Math.round(reqMaxTokens)))
+    : cfg.maxTokens;
+  const model = (typeof body.model === 'string' && body.model.trim()) || cfg.model;
   const payload = {
-    model: body.model || cfg.model,
+    model,
     messages,
-    temperature: Number.isFinite(Number(body.temperature)) ? Number(body.temperature) : cfg.temperature,
-    max_tokens: Number.isFinite(Number(body.maxTokens)) ? Number(body.maxTokens) : cfg.maxTokens,
+    temperature,
+    max_tokens: maxTokens,
     stream: false,
   };
   // 思考模式：none 关掉推理，low/high/max 逐级加大（不传则用服务端默认）
@@ -687,8 +860,30 @@ async function handleDirectorChat(req, res) {
   }
 
   if (!upstream.ok || !data) {
-    const msg = (data && (data.error?.message || data.message)) || text.slice(0, 400) || `HTTP ${upstream.status}`;
-    return sendJSON(res, 502, { ok: false, error: `模型接口返回错误：${msg}`, code: 'UPSTREAM_ERROR', status: upstream.status });
+    const upstreamStatus = upstream.status;
+    const msg = (data && (data.error?.message || data.message)) || text.slice(0, 400) || `HTTP ${upstreamStatus}`;
+    let code = 'UPSTREAM_ERROR';
+    let prefix = '模型接口返回错误';
+    if (upstreamStatus === 401 || upstreamStatus === 403) {
+      code = 'UPSTREAM_AUTH';
+      prefix = '模型接口鉴权失败（API Key 无效或无权限）';
+    } else if (upstreamStatus === 404) {
+      code = 'UPSTREAM_NOT_FOUND';
+      prefix = '模型接口或模型不存在';
+    } else if (upstreamStatus === 429) {
+      code = 'UPSTREAM_RATE_LIMIT';
+      prefix = '模型接口限流或额度不足';
+    } else if (upstreamStatus === 400) {
+      code = 'UPSTREAM_BAD_REQUEST';
+      prefix = '模型接口拒绝了这次请求';
+    }
+    return sendJSON(res, 502, {
+      ok: false,
+      error: `${prefix}（HTTP ${upstreamStatus}）：${msg}`,
+      code,
+      status: upstreamStatus,
+      upstreamStatus,
+    });
   }
 
   const choice = (data.choices || [])[0] || {};
@@ -745,14 +940,14 @@ async function readChats(id) {
       data.chats.push(chat);
       data.activeId = chat.id;
     }
-    await fsp.writeFile(full, JSON.stringify(data, null, 2), 'utf8');
+    await writeFileAtomic(full, JSON.stringify(data, null, 2));
   }
   if (!data.activeId && data.chats.length) data.activeId = data.chats[0].id;
   return { path: full, data };
 }
 
 async function writeChats(full, data) {
-  await fsp.writeFile(full, JSON.stringify(data, null, 2), 'utf8');
+  await writeFileAtomic(full, JSON.stringify(data, null, 2));
 }
 
 function findChat(data, chatId) {
@@ -1027,13 +1222,16 @@ async function handleAssets(req, res, url) {
     let name = safeName(body.name);
     if (!name) return sendJSON(res, 400, { ok: false, error: '请提供文件名' });
     if (op === 'writeJSON' && !name.toLowerCase().endsWith('.json')) name += '.json';
+    if (conf.ext && conf.ext.length && !conf.ext.includes(path.extname(name).toLowerCase())) {
+      return sendJSON(res, 400, { ok: false, error: `${conf.label}不支持 ${path.extname(name) || '无扩展名'} 格式` });
+    }
     const full = resolveInside(conf.dir, name);
     if (!full) return sendJSON(res, 400, { ok: false, error: '非法文件名' });
     if (op === 'writeJSON' && (await statSafe(full)) && !body.overwrite) {
       return sendJSON(res, 409, { ok: false, error: '同名角色卡已存在：' + name });
     }
     const content = op === 'writeJSON' ? JSON.stringify(body.data || {}, null, 2) : String(body.content || '');
-    await fsp.writeFile(full, content, 'utf8');
+    await writeFileAtomic(full, content);
     return sendJSON(res, 200, { ok: true, name, url: `/assets/${body.type}/${encodeURIComponent(name)}` });
   }
 
@@ -1071,7 +1269,7 @@ async function handleUpload(req, res, url) {
     }
     name = candidate;
   }
-  await fsp.writeFile(path.join(conf.dir, name), buf);
+  await writeFileAtomic(path.join(conf.dir, name), buf);
   return sendJSON(res, 200, {
     ok: true,
     name,
@@ -1111,15 +1309,51 @@ const pluginHost = new PluginHost({
 });
 /* 插件是异步加载的（动态 import）：加载完再开监听，免得界面首屏问 /api/plugins 时还没就绪 */
 
-const server = http.createServer(async (req, res) => {
+const server = http.createServer((req, res) => {
+  handleHttp(req, res).catch((err) => {
+    const status = err && err.status ? err.status : 500;
+    if (status >= 500) console.error('[500]', req.url, err);
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    try {
+      sendJSON(res, status, {
+        ok: false,
+        error: (err && err.message) || '服务器内部错误',
+        ...(err && err.code ? { code: err.code } : {}),
+      });
+    } catch {
+      res.destroy();
+    }
+  });
+});
+
+server.on('clientError', (err, socket) => {
+  if (socket && socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+});
+
+async function handleHttp(req, res) {
   {
-    const url = new URL(req.url, `http://${req.headers.host || HOST}`);
+    const hostHeader = String(req.headers.host || '');
+    if (!isAllowedHost(hostHeader)) {
+      return sendJSON(res, 403, {
+        ok: false,
+        error: '拒绝访问：Host 不在本机白名单内（如确需局域网访问，请设置环境变量 ALLOW_LAN=1 后重启）',
+      });
+    }
+    const url = new URL(req.url, `http://${hostHeader || HOST}`);
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !isAllowedOrigin(req)) {
+      return sendJSON(res, 403, { ok: false, error: '拒绝访问：跨站写请求被拒绝' });
+    }
     if (url.pathname === '/api/plugins') {
       if (req.method === 'POST') {
-        const body = await readJSON(req);
-        pluginHost.writeEnabled(Array.isArray(body.enabled) ? body.enabled : []);
-        await pluginHost.load();
-        return sendJSON(res, 200, { ok: true, plugins: pluginHost.list() });
+        return await withWriteLock(async () => {
+          const body = await readJSON(req);
+          pluginHost.writeEnabled(Array.isArray(body.enabled) ? body.enabled : []);
+          await pluginHost.load();
+          return sendJSON(res, 200, { ok: true, plugins: pluginHost.list() });
+        });
       }
       return sendJSON(res, 200, { ok: true, plugins: pluginHost.list() });
     }
@@ -1136,16 +1370,24 @@ const server = http.createServer(async (req, res) => {
      * 「能读整个 saves/」的洞（那里有 .vns 和 .chats.json，是玩家的东西）。
      */
     if (url.pathname.startsWith('/saves-asset/')) {
-      const rest = decodeURIComponent(url.pathname.slice('/saves-asset/'.length));
+      let rest;
+      try {
+        rest = decodeURIComponent(url.pathname.slice('/saves-asset/'.length));
+      } catch {
+        return send(res, 400, 'bad path');
+      }
       const slash = rest.indexOf('/');
       if (slash < 0) return send(res, 404, 'not found');
       const saveName = rest.slice(0, slash);
       const fileName = rest.slice(slash + 1);
-      if (!/\.sprites$/.test(saveName) || /[\\/]|\.\./.test(fileName)) return send(res, 404, 'not found');
+      if (!/^[^\\/:*?"<>|\u0000-\u001f]+\.sprites$/.test(saveName) || saveName.includes('..')) {
+        return send(res, 404, 'not found');
+      }
+      if (/[\\/\u0000]/.test(fileName) || fileName.includes('..')) return send(res, 404, 'not found');
       if (!/\.(png|webp|jpe?g|svg)$/i.test(fileName)) return send(res, 404, 'not found');
-      const abs = path.resolve(SAVES_DIR, saveName, fileName);
-      const base = path.resolve(SAVES_DIR, saveName);
-      if (!abs.startsWith(base + path.sep)) return send(res, 404, 'not found');
+      const base = resolveInside(SAVES_DIR, saveName);
+      const abs = base ? resolveInside(base, fileName) : null;
+      if (!base || !abs) return send(res, 404, 'not found');
       if (!fs.existsSync(abs)) return send(res, 404, 'not found');
       const type = fileName.toLowerCase().endsWith('.png') ? 'image/png'
         : fileName.toLowerCase().endsWith('.webp') ? 'image/webp'
@@ -1162,7 +1404,7 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 200, {
         ok: true,
         app: '首言 · First Utterance',
-        version: '0.1.0',
+        version: '0.2.0',
         root: ROOT,
         dirs: { saves: SAVES_DIR, assets: ASSETS_DIR },
         time: Date.now(),
@@ -1174,17 +1416,30 @@ const server = http.createServer(async (req, res) => {
       assets.characters = await listCharactersWithData();
       return sendJSON(res, 200, { ok: true, saves: await listSaves(), assets, worlds: await listWorlds() });
     }
-    if (pathname === '/api/saves') return await handleSaves(req, res, url);
-    if (pathname === '/api/worlds') return await handleWorlds(req, res, url);
-    if (pathname === '/api/config') return await handleConfig(req, res);
+    if (pathname === '/api/saves') {
+      return req.method === 'GET' ? await handleSaves(req, res, url) : await withWriteLock(() => handleSaves(req, res, url));
+    }
+    if (pathname === '/api/worlds') {
+      return req.method === 'GET' ? await handleWorlds(req, res, url) : await withWriteLock(() => handleWorlds(req, res, url));
+    }
+    if (pathname === '/api/config') {
+      return req.method === 'GET' ? await handleConfig(req, res) : await withWriteLock(() => handleConfig(req, res));
+    }
+    if (pathname === '/api/models') return await handleModels(req, res);
     if (pathname === '/api/director/chat') return await handleDirectorChat(req, res);
-    if (pathname === '/api/story') return await handleStory(req, res, url);
-    if (pathname === '/api/chats') return await handleChats(req, res, url);
+    if (pathname === '/api/story') {
+      return req.method === 'GET' ? await handleStory(req, res, url) : await withWriteLock(() => handleStory(req, res, url));
+    }
+    if (pathname === '/api/chats') {
+      return req.method === 'GET' ? await handleChats(req, res, url) : await withWriteLock(() => handleChats(req, res, url));
+    }
     if (pathname === '/api/assets/upload') {
       if (req.method !== 'POST') return sendJSON(res, 405, { ok: false, error: '请使用 POST' });
-      return await handleUpload(req, res, url);
+      return await withWriteLock(() => handleUpload(req, res, url));
     }
-    if (pathname === '/api/assets') return await handleAssets(req, res, url);
+    if (pathname === '/api/assets') {
+      return req.method === 'GET' ? await handleAssets(req, res, url) : await withWriteLock(() => handleAssets(req, res, url));
+    }
     if (pathname.startsWith('/api/')) {
       return sendJSON(res, 404, { ok: false, error: '未知接口：' + pathname });
     }
@@ -1204,9 +1459,13 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     const status = err && err.status ? err.status : 500;
     if (status >= 500) console.error('[500]', pathname, err);
-    return sendJSON(res, status, { ok: false, error: (err && err.message) || '服务器内部错误' });
+    return sendJSON(res, status, {
+      ok: false,
+      error: (err && err.message) || '服务器内部错误',
+      ...(err && err.code ? { code: err.code } : {}),
+    });
   }
-});
+}
 
 ensureDirs();
 
@@ -1283,13 +1542,18 @@ server.on('error', async (err) => {
 
 pluginHost.load().catch((e) => console.error('  插件加载失败：', e)).finally(() => server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
-  banner('首言 · First Utterance   本地叙事引擎 v0.1', [
+  banner('首言 · First Utterance   本地叙事引擎 v0.2', [
     `界面地址 : ${url}`,
     `存档目录 : ${SAVES_DIR}`,
     `素材目录 : ${ASSETS_DIR}`,
     '',
     '按 Ctrl+C 停止服务器。修改前端文件后刷新浏览器即可生效。',
   ]);
+  if (!LOOPBACK_HOSTNAMES.has(String(HOST).toLowerCase())) {
+    console.log('  ⚠ 当前监听地址不是 127.0.0.1/localhost：');
+    console.log('     未设置环境变量 ALLOW_LAN=1 时，非本机 Host 的请求会被 403 拒绝。');
+    console.log('');
+  }
 
   if (AUTO_OPEN) openBrowser(url);
 
@@ -1300,6 +1564,8 @@ pluginHost.load().catch((e) => console.error('  插件加载失败：', e)).fina
       console.log('     到界面右上角「导演接口 → 模型接口」里关掉它。');
       console.log('');
     }
+  }).catch((err) => {
+    console.error('  ⚠ 读取配置失败：' + err.message);
   });
 }));
 
