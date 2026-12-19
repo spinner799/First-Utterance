@@ -1,5 +1,5 @@
 /**
- * 首言 · 新前端开发预览服务（只服务 web-next/，不改动冻结的 server/）
+ * 首言 · 前端静态预览服务（可选；默认服务 web/，与 server.js 使用同一前端目录）
  * ------------------------------------------------------------
  * 正式的 server/server.js 把 web/ 当作前端根。为了在不碰旧前端的前提下
  * 预览 / 调试新前端，这个小服务：
@@ -21,7 +21,7 @@ import { spawn } from 'node:child_process';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const WEB_DIR = path.join(ROOT, process.env.WEB_DIR || 'web-next');
+const WEB_DIR = path.join(ROOT, process.env.WEB_DIR || 'web');
 const PORT = Number(process.env.PORT || 8790);
 const HOST = '127.0.0.1';
 const UPSTREAM = new URL(process.env.UPSTREAM || 'http://127.0.0.1:8787');
@@ -47,7 +47,7 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8',
 };
 
-/** 把 URL 路径安全地落到 web-next/ 里的一个文件上；越界返回 null */
+/** 把 URL 路径安全地落到前端目录里的一个文件上；越界返回 null */
 function resolveInside(urlPath) {
   let rel;
   try {
@@ -128,7 +128,7 @@ server.on('error', (err) => {
 server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
   console.log('');
-  console.log('  首言 · 新前端预览');
+  console.log('  首言 · 前端预览');
   console.log(`  前端目录：${WEB_DIR}`);
   console.log(`  上游服务：${UPSTREAM.origin}（/api /assets /plugins /saves-asset 会被转发过去）`);
   console.log(`  打开：    ${url}`);

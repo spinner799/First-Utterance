@@ -1,5 +1,5 @@
 /**
- * 首言 · 视觉小说舞台
+ * 首言 · 视觉小说舞台（舟味重写版）
  * ------------------------------------------------------------
  * 负责把运行时的指令变成屏幕上真正的演出：
  *   · 背景层（双层交叉淡入 / 黑场 / 白场 / 溶解）
@@ -8,14 +8,17 @@
  *   · 特效（闪白、闪黑、震动、电影黑边、黑屏切换）
  *   · 玩家交互（点击继续、选项、行动输入、章节结束）
  *
+ * 接口与旧版 stage.js 完全一致（runtime.js / playerView.js 依赖的那些方法一个不少），
+ * 换掉的只有 DOM 结构与样式：斜切面板、橙色强调、编号与英文小标。
+ *
  * 所有等待都挂在同一条 Timeline 上，退出时一次性释放。
  */
 
-import { h, clear, nextFrame, escapeHtml } from '../dom.js';
+import { h, clear, nextFrame } from '../core/dom.js';
 import { parseInline } from './parser.js';
 import { Timeline, composeTransform, shakeKeyframes, hashColor, hashGradient } from './effects.js';
 import { CANCELLED } from './runtime.js';
-import { iconEl } from '../icons.js';
+import { iconEl } from '../core/icons.js';
 import { visualLabels } from './assets.js';
 
 /** 立绘位置的横向百分比 */
@@ -23,10 +26,10 @@ export const POSITION_BASE = { farleft: 10, left: 26, center: 50, right: 74, far
 
 /** 位置的中文说法（提示、快照、给模型的舞台描述都用它） */
 export const POSITION_LABEL = { farleft: '远左', left: '左', center: '中', right: '右', farright: '远右' };
+
 export function posLabel(pos) {
   return POSITION_LABEL[pos] || String(pos || '?');
 }
-
 
 /** 去掉常见前缀 / 扩展名，生成多个可匹配的键 */
 function keyVariants(name) {
@@ -38,6 +41,12 @@ function keyVariants(name) {
     keys.add(base.replace(/^(bg|背景|sprite|立绘|char|角色)[_\-\s]*/i, ''));
   }
   return [...keys].filter(Boolean);
+}
+
+/** 顺序追加多个子节点 */
+function appendAll(parent, ...nodes) {
+  for (const node of nodes) if (node) parent.appendChild(node);
+  return parent;
 }
 
 export class VNStage {
@@ -65,7 +74,9 @@ export class VNStage {
     this._cancelled = false;
     this._bgActive = 0;
     this._bgName = null;
+    this._cgName = null;
     this._audioBgm = null;
+    this._capturing = false;
     /** 快进模式：回放已有存档时用 —— 所有等待、动画、打字机都瞬间完成 */
     this.fastForward = false;
 
@@ -96,19 +107,22 @@ export class VNStage {
       barBottom: h('div', { class: 'vn-bar is-bottom' }),
       nameplate: h('div', { class: 'vn-nameplate' }),
       text: h('div', { class: 'vn-text' }),
-      next: h('div', { class: 'vn-next' }, '▼'),
-      clickHint: h('div', { class: 'vn-clickhint' }, h('span', { class: 'vn-clickhint-dot' }), '继续'),
+      next: h('div', { class: 'vn-next' }, h('i')),
+      clickHint: h('div', { class: 'vn-clickhint' }, h('i'), h('span', null, '继续')),
       hit: h('div', { class: 'vn-hit' }),
       choices: h('div', { class: 'vn-choices' }),
       endLayer: h('div', { class: 'vn-end-layer' }),
       toast: h('div', { class: 'vn-notice-host' }),
       progressBar: h('div', { class: 'vn-progress' }, h('i')),
-      chapter: h('div', { class: 'vn-chapter' }, this.title),
+      chapter: h('div', { class: 'vn-chapter' },
+        h('span', { class: 'vn-chapter__mark' }, '首'),
+        h('span', { class: 'vn-chapter__title' }, this.title)
+      ),
       modeBadge: h('div', { class: 'vn-mode-badge' }),
       ffChip: h('div', { class: 'vn-ff' },
         h('i'),
         h('span', null, '正在快进到上次的进度'),
-        h('button', { onclick: () => this.setFastForward(false) }, '停下')
+        h('button', { type: 'button', onclick: () => this.setFastForward(false) }, '停下')
       ),
       /* 右上角状态栏：世界绑定栏目 → 模型每轮输出 → 折叠面板 */
       status: h('div', { class: 'vn-status' }),
@@ -118,8 +132,11 @@ export class VNStage {
     this._statusCollapsed = false;
     try {
       this._statusCollapsed = localStorage.getItem('vn.status.collapsed') === '1';
-    } catch { /* 隐私模式下拿不到 localStorage，无所谓 */ }
+    } catch {
+      /* 隐私模式下拿不到 localStorage，无所谓 */
+    }
     this._statusRows = [];
+    this._statusPrev = new Map();
 
     // 对话框：文本容器 + 行动输入（输入是后来插进来的）都住在这里
     this.el.textbox = h('div', { class: 'vn-textbox' }, this.el.text);
@@ -127,20 +144,36 @@ export class VNStage {
     this.el.dialogue = h('div', { class: 'vn-dialogue' },
       this.el.nameplate,
       this.el.textbox,
-      this.el.next
+      this.el.next,
+      h('div', { class: 'vn-dialogue__deco' })
     );
 
-    const hudBtn = (icon, label, handler, extra = '') =>
-      h('button', { class: ['vn-hud-btn', extra], title: label, onclick: (e) => { e.stopPropagation(); handler(); } },
-        iconEl(icon), h('span', { class: 'vn-hud-label' }, label));
+    const hudBtn = (icon, label, handler, extra = '') => {
+      const btn = h('button', {
+        class: ['vn-hud-btn', extra],
+        type: 'button',
+        title: label,
+        onclick: (e) => {
+          e.stopPropagation();
+          handler();
+        },
+      }, iconEl(icon), h('span', { class: 'vn-hud-label' }, label));
+      return btn;
+    };
+
+    this.el.autoBtn = hudBtn('auto', '自动 OFF', () => this.toggleAuto());
+
+    /* 左上角那只眼睛：把界面整个藏起来只看画面，再点一下画面就回来 */
+    this.el.hideBtn = hudBtn('eye', '隐藏界面', () => this.setClean(!this.clean));
+    this.el.chapter.appendChild(h('span', { class: 'vn-tools' }, this.el.hideBtn));
 
     this.el.hud = h('div', { class: 'vn-hud' },
       hudBtn('back', '返回', () => this.hooks.onExit && this.hooks.onExit()),
       hudBtn('list', '回看', () => this.hooks.onBacklog && this.hooks.onBacklog()),
-      hudBtn('auto', '自动', () => this.toggleAuto()),
-      hudBtn('brush', '梗概', () => this.hooks.onSummary && this.hooks.onSummary()),
+      this.el.autoBtn,
+      hudBtn('archive', '梗概', () => this.hooks.onSummary && this.hooks.onSummary()),
       hudBtn('save', '存档', () => this.hooks.onSaves && this.hooks.onSaves()),
-      hudBtn('script', '解析', () => this.hooks.onReport && this.hooks.onReport()),
+      hudBtn('report', '解析', () => this.hooks.onReport && this.hooks.onReport()),
       hudBtn('help', '格式', () => this.hooks.onSpec && this.hooks.onSpec()),
       hudBtn('refresh', '重播', () => this.hooks.onRestart && this.hooks.onRestart())
     );
@@ -166,14 +199,34 @@ export class VNStage {
     );
     this.frame = frame;
 
-    append2(this.root, frame, this.el.hud, this.el.progressBar, this.el.toast);
+    appendAll(this.root, frame, this.el.hud, this.el.progressBar, this.el.toast);
 
     this.el.hit.addEventListener('click', () => this._onAdvanceClick());
+    /* 隐藏界面时，第一次点击只负责把界面叫回来，不推进剧情 */
+    this.root.addEventListener(
+      'click',
+      (e) => {
+        if (!this.clean) return;
+        const t = e.target instanceof Element ? e.target : null;
+        if (t && t.closest('.vn-choices, .vn-end-layer, .vn-busy, .player-panel')) return;
+        e.stopPropagation();
+        e.preventDefault();
+        this.setClean(false);
+      },
+      true
+    );
     this._onKey = (e) => {
       if (this._capturing) return;
       if (!this.root.isConnected) return;
       // 有弹窗或侧边面板打开时，不要把按键当成「推进剧情」
-      if (document.querySelector('.modal-root') || document.querySelector('.player-panel.is-open')) return;
+      if (document.querySelector('.ak-modal-root') || document.querySelector('.player-panel.is-open')) return;
+      if (this.clean && !this.el.choices.classList.contains('is-open')) {
+        if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          this.setClean(false);
+        }
+        return;
+      }
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
         if (this.el.choices.classList.contains('is-open')) return;
         if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
@@ -185,6 +238,12 @@ export class VNStage {
       }
     };
     document.addEventListener('keydown', this._onKey);
+  }
+
+  /** 隐藏界面：只剩画面。再点一下（或按空格）就回来 */
+  setClean(on) {
+    this.clean = !!on;
+    this.root.classList.toggle('is-clean', this.clean);
   }
 
   /** 快进模式：载入存档后自动演到上次的进度，中途可以按下小条停下 */
@@ -200,7 +259,7 @@ export class VNStage {
 
   setTitle(title) {
     this.title = title || '';
-    if (this.el.chapter) this.el.chapter.textContent = this.title;
+    if (this.el.chapter) this.el.chapter.querySelector('.vn-chapter__title').textContent = this.title;
   }
 
   /** 左上角的状态徽记：用来标明「现在是模拟模式」这类全局状态 */
@@ -245,32 +304,46 @@ export class VNStage {
 
     const head = h('button', {
       class: 'vn-status-head',
+      type: 'button',
       title: collapsed ? '展开状态栏' : '收起状态栏',
       onclick: (e) => {
         e.stopPropagation();
         this._statusCollapsed = !this._statusCollapsed;
-        try { localStorage.setItem('vn.status.collapsed', this._statusCollapsed ? '1' : '0'); } catch { /* 忽略 */ }
+        try {
+          localStorage.setItem('vn.status.collapsed', this._statusCollapsed ? '1' : '0');
+        } catch {
+          /* 忽略 */
+        }
         el.classList.toggle('is-open', !this._statusCollapsed);
       },
     },
       h('i', { class: 'vn-status-dot' }),
       h('span', { class: 'vn-status-title' }, title),
-      h('span', { class: 'vn-status-caret' }, '▾')
+      h('span', { class: 'vn-status-en' }, 'STATUS'),
+      h('span', { class: 'vn-status-caret' }, iconEl('down'))
     );
     el.appendChild(head);
 
     const body = h('div', { class: 'vn-status-body' });
+    const prev = this._statusPrev;
+    const next = new Map();
     for (const r of list) {
       const value = String(r.value == null ? '' : r.value).trim();
+      const key = String(r.label);
+      next.set(key, value);
+      /* 这一轮真的变了 → 闪一下，让玩家看见「时间往前走了」 */
+      const changed = prev.has(key) && prev.get(key) !== value && value !== '';
       body.appendChild(
-        h('div', { class: ['vn-status-row', value ? '' : 'is-blank'] },
+        h('div', { class: ['vn-status-row', value ? '' : 'is-blank', changed ? 'is-changed' : ''] },
           h('span', { class: 'vn-status-key' }, r.label),
-          /* 换行要真的换行（模型偶尔把「当前位置」写成两行） */
-          ...value.split('\n').map((line, i) =>
-            h('span', { class: ['vn-status-val', i > 0 ? 'is-cont' : ''] }, line || '—'))
+          h('span', { class: 'vn-status-val' },
+            /* 换行要真的换行（模型偶尔把「当前位置」写成两行） */
+            value.split('\n').map((line, i) => h('span', { class: ['vn-status-line', i > 0 ? 'is-cont' : ''] }, line || '—'))
+          )
         )
       );
     }
+    this._statusPrev = next;
     el.appendChild(body);
   }
 
@@ -345,7 +418,11 @@ export class VNStage {
     const el = this.el.status;
     if (!el || !el.classList.contains('is-on')) return;
     this._statusCollapsed = force === undefined ? !this._statusCollapsed : !force;
-    try { localStorage.setItem('vn.status.collapsed', this._statusCollapsed ? '1' : '0'); } catch { /* 忽略 */ }
+    try {
+      localStorage.setItem('vn.status.collapsed', this._statusCollapsed ? '1' : '0');
+    } catch {
+      /* 忽略 */
+    }
     el.classList.toggle('is-open', !this._statusCollapsed);
   }
 
@@ -367,7 +444,9 @@ export class VNStage {
 
     this.spriteList = (this.assets.sprites || []).map((f) => f.name);
     this.spriteIndex = new Map();
-    for (const f of this.assets.sprites || []) for (const k of keyVariants(f.name)) if (!this.spriteIndex.has(k)) this.spriteIndex.set(k, f.url);
+    for (const f of this.assets.sprites || []) {
+      for (const k of keyVariants(f.name)) if (!this.spriteIndex.has(k)) this.spriteIndex.set(k, f.url);
+    }
 
     this.audioIndex = new Map();
     for (const f of this.assets.audio || []) for (const k of keyVariants(f.name)) this.audioIndex.set(k, f.url);
@@ -410,7 +489,8 @@ export class VNStage {
     return null;
   }
 
-  /** 名字牌上真正要显示的名字：优先用角色卡的显示名 */  displayNameFor(speaker) {
+  /** 名字牌上真正要显示的名字：优先用角色卡的显示名 */
+  displayNameFor(speaker) {
     const card = this.cardFor(speaker);
     if (card) return card.displayName || card.data?.name || card.id || speaker;
     const s = String(speaker || '');
@@ -470,6 +550,7 @@ export class VNStage {
     scored.sort((a, b) => b.score - a.score || a.file.localeCompare(b.file, 'zh-Hans-CN'));
     return scored.slice(0, limit).map((s) => s.file);
   }
+
   resolveAudio(name) {
     const keys = keyVariants(name);
     for (const k of keys) if (this.audioIndex.has(k)) return this.audioIndex.get(k);
@@ -492,7 +573,7 @@ export class VNStage {
     if (this._noticed.has(key)) return;
     this._noticed.add(key);
     if (level === 'info' || !this.el.toast) return;
-    const item = h('div', { class: ['vn-notice', `is-${level}`] }, message);
+    const item = h('div', { class: ['vn-notice', `is-${level}`] }, h('i'), h('span', null, message));
     this.el.toast.appendChild(item);
     requestAnimationFrame(() => item.classList.add('is-in'));
     setTimeout(() => {
@@ -511,7 +592,11 @@ export class VNStage {
 
   toggleAuto(force) {
     this.auto = typeof force === 'boolean' ? force : !this.auto;
-    this.el.hud.querySelectorAll('.vn-hud-btn')[2]?.classList.toggle('is-on', this.auto);
+    if (this.el.autoBtn) {
+      this.el.autoBtn.classList.toggle('is-on', this.auto);
+      const label = this.el.autoBtn.querySelector('.vn-hud-label');
+      if (label) label.textContent = this.auto ? '自动 ON' : '自动 OFF';
+    }
     if (this.auto && this._advance) this._scheduleAuto();
     this.noticeAuto();
   }
@@ -616,17 +701,9 @@ export class VNStage {
    * 要么（兜底生效时）一张**类型完全不对**的图。
    *
    * 判据分两级，先用标签、再用字：
-   *
-   *   1. **标签集重合**（主）。请求名自己也能过一遍视觉标签词表
-   *      （「…猎道·夜」→ 小路·山地·夜晚），拿它去比候选的标签集 ——
-   *      两边是同一套词表算出来的，比字面公平得多。
-   *      实测这一级才分得开：「雪山步道·雾雪」(小路·山地·雪境·雾雨) 重合 2 个，
-   *      「猎人木屋·夜晚」(木构·夜晚) 只重合 1 个 —— 该挑步道。
-   *   2. **共用字比例**（次）。标签分不出高下时再数共用几个字。
-   *
-   * ⚠️ 试过按「字的稀有度」加权，**结果更糟**：`猎` 稀有，权重被抬得过高，
-   * 「猎道」于是匹到「猎人木屋」—— 猎道 ≠ 猎人，字符层面撑不住语义。
-   * 标签这一级就是为了绕开这个问题。
+   *   1. 标签集重合（主）。请求名自己也能过一遍视觉标签词表
+   *      （「…猎道·夜」→ 小路·山地·夜晚），拿它去比候选的标签集。
+   *   2. 共用字比例（次）。标签分不出高下时再数共用几个字。
    */
   fuzzyBackground(name) {
     const bare = (s) => String(s || '').replace(/[·・‧•∙.．\s]/g, '');
@@ -808,7 +885,7 @@ export class VNStage {
    *   · 一个位置（left / center / right …）上最多只挂一张立绘
    *   · @show 就是把「某张立绘文件」放到「某个位置」上
    *   · 该位置已有别的立绘时直接顶掉：写了过渡就交叠淡出，没写就硬切
-   *   · 引擎不认识「角色」，也不做任何名字与立绘的绑定——
+   *   · 引擎不认识「角色」，也不做任何名字与立绘的绑定 ——
    *     角色与状态的对应关系由文件名（角色_状态）承担，交给导演模型自由安排
    */
 
@@ -837,7 +914,6 @@ export class VNStage {
      *   ① 每轮请求里带上【此刻舞台上的实况】（stage.describeStage()），
      *      模型据此知道谁已经站在哪个位置；
      *   ② 提示词里那一条「她已经站在台上了 → 用 @move，不要重复 @show」。
-     * 信息给够了，模型就不用猜；真需要多个的时候也能直接写。
      */
 
     // 同一个位置已经是同一张：只更新参数，不重新入场、也不做任何过渡
@@ -981,10 +1057,11 @@ export class VNStage {
   _resolveTargets(target) {
     if (!target || target === '*' || target.all) return [...this.slots.values()];
     if (typeof target === 'string') {
-      const pos = POSITION_ALIAS[target.toLowerCase()] || POSITION_ALIAS[target];
+      const pos = POSITION_ALIAS_LOCAL(target);
       if (pos) return this.slots.has(pos) ? [this.slots.get(pos)] : [];
       return this._byName(target);
     }
+    if (target.fromPos) return this.slots.has(target.fromPos) ? [this.slots.get(target.fromPos)] : [];
     if (target.pos) return this.slots.has(target.pos) ? [this.slots.get(target.pos)] : [];
     if (target.sprite) return this._byName(target.sprite);
     return [...this.slots.values()];
@@ -1005,7 +1082,7 @@ export class VNStage {
 
   _describeTarget(target) {
     if (!target || target === '*' || target.all) return '任何立绘';
-    if (target.pos) return `位置「${target.pos}」`;
+    if (target.fromPos || target.pos) return `位置「${target.fromPos || target.pos}」`;
     if (target.sprite) return `立绘「${target.sprite}」`;
     return '任何立绘';
   }
@@ -1154,7 +1231,8 @@ export class VNStage {
     const fallbackName = this.displayNameFor(speaker);
     return {
       name: card?.displayName || card?.data?.name || fallbackName || speaker || '',
-      color: card?.color || card?.data?.color || (speaker ? hashColor(card ? '' : fallbackName) : ''),
+      /* 角色卡没写配色就不上色（留空 → 样式里的中性白），原创 NPC 才按名字取一个稳定的色相 */
+      color: card?.color || card?.data?.color || (speaker && !card ? hashColor(fallbackName) : ''),
     };
   }
 
@@ -1163,12 +1241,12 @@ export class VNStage {
     const info = this._cardInfo(entry.speaker);
 
     this.frame.classList.toggle('is-narration', isNarration);
+    clear(this.el.nameplate);
     if (isNarration) {
-      clear(this.el.nameplate);
       this.el.nameplate.style.display = 'none';
     } else {
       this.el.nameplate.style.display = '';
-      clear(this.el.nameplate);
+      this.el.nameplate.appendChild(h('i', { class: 'vn-nameplate__bar' }));
       this.el.nameplate.appendChild(h('span', { class: 'vn-name-text' }, info.name));
       this.el.nameplate.style.setProperty('--name-color', info.color);
     }
@@ -1258,8 +1336,8 @@ export class VNStage {
     };
 
     ins.options.forEach((opt, i) => {
-      const row = h('button', { class: 'vn-choice', 'data-index': String(i), onclick: () => finish(i) },
-        h('span', { class: 'vn-choice-key' }, String(i + 1)),
+      const row = h('button', { class: 'vn-choice', type: 'button', 'data-index': String(i), onclick: () => finish(i) },
+        h('span', { class: 'vn-choice-key' }, String(i + 1).padStart(2, '0')),
         h('span', { class: 'vn-choice-text' }, opt.text),
         opt.hint ? h('span', { class: 'vn-choice-hint' }, opt.hint) : null,
         iconEl('chevron', 'vn-choice-arrow')
@@ -1269,7 +1347,10 @@ export class VNStage {
 
     layer.appendChild(
       h('div', { class: 'vn-choice-panel' },
-        ins.prompt ? h('div', { class: 'vn-choice-prompt' }, ins.prompt) : null,
+        h('div', { class: 'vn-choice-head' },
+          h('span', { class: 'vn-choice-en' }, 'SELECT'),
+          ins.prompt ? h('div', { class: 'vn-choice-prompt' }, ins.prompt) : h('div', { class: 'vn-choice-prompt' }, '做出选择')
+        ),
         list
       )
     );
@@ -1305,7 +1386,8 @@ export class VNStage {
     const info = ins.actor ? this._cardInfo(ins.actor) : null;
     clear(this.el.nameplate);
     this.el.nameplate.style.display = '';
-    this.el.nameplate.style.setProperty('--name-color', info ? info.color : '#3f5bd9');
+    this.el.nameplate.style.setProperty('--name-color', info ? info.color : 'var(--ak-blue-hi)');
+    this.el.nameplate.appendChild(h('i', { class: 'vn-nameplate__bar' }));
     this.el.nameplate.appendChild(h('span', { class: 'vn-name-text' }, info ? `${info.name} 的行动` : '你的行动'));
 
     const ta = h('textarea', {
@@ -1359,14 +1441,20 @@ export class VNStage {
     } catch (err) {
       console.warn('[stage] 插件的输入区扩展出错：', err);
     }
+
+    const submitBtn = h('button', { class: 'vn-input-inline-submit', type: 'button', onclick: submit },
+      h('span', null, '提交行动'),
+      iconEl('forward')
+    );
+
     wrap = h('div', { class: 'vn-input-inline-wrap' },
-      h('div', { class: 'vn-input-inline-prompt' }, ins.prompt || '你打算怎么做？'),
+      h('div', { class: 'vn-input-inline-prompt' },
+        h('span', { class: 'vn-input-inline-en' }, 'ACTION'),
+        h('span', null, ins.prompt || '你打算怎么做？')
+      ),
       ta,
       extra,
-      h('div', { class: 'vn-input-inline-foot' },
-        hint,
-        h('button', { class: 'vn-input-inline-submit', onclick: submit }, '提交行动', iconEl('forward'))
-      )
+      h('div', { class: 'vn-input-inline-foot' }, hint, submitBtn)
     );
 
     this.el.textbox.classList.add('has-input');
@@ -1390,12 +1478,27 @@ export class VNStage {
     layer.appendChild(
       h('div', { class: 'vn-end-card' },
         h('div', { class: 'vn-end-mark' }, iconEl('spark')),
+        h('div', { class: 'vn-end-en' }, 'OPERATION END'),
         h('div', { class: 'vn-end-title' }, '本章结束'),
         ins?.text ? h('div', { class: 'vn-end-text' }, ins.text) : null,
         stats ? h('div', { class: 'vn-end-stats' }, stats) : null,
         h('div', { class: 'vn-end-actions' },
-          h('button', { class: 'btn btn-primary', onclick: () => { this._resolveInteraction('restart'); this.hooks.onRestart && this.hooks.onRestart(); } }, '再看一遍'),
-          h('button', { class: 'btn', onclick: () => { this._resolveInteraction('exit'); this.hooks.onExit && this.hooks.onExit(); } }, '回到故事列表')
+          h('button', {
+            class: 'ak-btn ak-btn--primary',
+            type: 'button',
+            onclick: () => {
+              this._resolveInteraction('restart');
+              this.hooks.onRestart && this.hooks.onRestart();
+            },
+          }, h('span', { class: 'ak-btn__in' }, iconEl('refresh'), '再看一遍')),
+          h('button', {
+            class: 'ak-btn ak-btn--line',
+            type: 'button',
+            onclick: () => {
+              this._resolveInteraction('exit');
+              this.hooks.onExit && this.hooks.onExit();
+            },
+          }, h('span', { class: 'ak-btn__in' }, iconEl('back'), '回到故事列表'))
         )
       )
     );
@@ -1410,7 +1513,8 @@ export class VNStage {
     this.busyDone();
     this._busyEl = h('div', { class: 'vn-busy' },
       h('div', { class: 'vn-busy-card' },
-        h('div', { class: 'vn-busy-spinner' }, h('i'), h('i'), h('i')),
+        h('div', { class: 'vn-busy-spinner' }, h('i'), h('i'), h('i'), h('b')),
+        h('div', { class: 'vn-busy-en' }, 'DIRECTOR · WORKING'),
         h('div', { class: 'vn-busy-text' }, text),
         sub ? h('div', { class: 'vn-busy-sub' }, sub) : null
       )
@@ -1446,22 +1550,24 @@ export class VNStage {
     const isBad = /失败|出错|错误|连不上/.test(title);
 
     layer.appendChild(
-      h('div', { class: 'vn-end-card is-interlude' },
-        h('div', { class: 'vn-end-mark' }, iconEl(isBad ? 'close' : 'help')),
+      h('div', { class: ['vn-end-card', 'is-interlude', isBad ? 'is-bad' : ''] },
+        h('div', { class: 'vn-end-mark' }, iconEl(isBad ? 'warning' : 'help')),
+        h('div', { class: 'vn-end-en' }, isBad ? 'ERROR' : 'NOTICE'),
         h('div', { class: 'vn-end-title' }, title),
         message ? h('div', { class: 'vn-end-text' }, message) : null,
         detail ? h('pre', { class: 'vn-interlude-detail' }, detail) : null,
         h('div', { class: 'vn-end-actions' },
           list.map((a) =>
             h('button', {
-              class: ['btn', a.kind === 'primary' ? 'btn-primary' : a.kind === 'danger' ? 'btn-danger' : ''],
+              class: ['ak-btn', a.kind === 'primary' ? 'ak-btn--primary' : a.kind === 'danger' ? 'ak-btn--danger' : 'ak-btn--line'],
+              type: 'button',
               onclick: () => {
                 layer.classList.remove('is-open');
                 this.el.hit.style.pointerEvents = '';
                 setTimeout(() => clear(layer), 240);
                 this._resolveInteraction(a.id);
               },
-            }, a.label)
+            }, h('span', { class: 'ak-btn__in' }, a.label))
           )
         )
       )
@@ -1517,10 +1623,20 @@ export class VNStage {
   }
 }
 
-/** 顺序追加多个子节点的小工具 */
-function append2(parent, ...nodes) {
-  for (const node of nodes) if (node) parent.appendChild(node);
-  return parent;
+/**
+ * 位置别名解析（@hide 左 / @move 中 这类写法）。
+ * 不直接依赖 parser.js 的 POSITION_ALIAS 表，舞台只需要认得这五个位置。
+ */
+function POSITION_ALIAS_LOCAL(token) {
+  const t = String(token || '').trim().toLowerCase();
+  const map = {
+    farleft: 'farleft', '远左': 'farleft',
+    left: 'left', '左': 'left',
+    center: 'center', centre: 'center', '中': 'center', '中间': 'center',
+    right: 'right', '右': 'right',
+    farright: 'farright', '远右': 'farright',
+  };
+  return map[t] || null;
 }
 
 export default VNStage;
