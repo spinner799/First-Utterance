@@ -1,0 +1,453 @@
+/* ============================================================
+ * 舟味 v4「青雾」· 外壳
+ * ------------------------------------------------------------
+ * 纸面（网格 / 裁切角标 / 白碎片 / 点阵）→ 顶栏刻度线 → 节点链导航
+ * → 页头：右侧一团灰绿雾 + 白色衬线大字母 + 从右上散开的细蓝放射线
+ * → 启动画面：雾团上的白色「首言」。
+ * ============================================================ */
+
+/* ------------------------------------------------------------ 壳与纸面 */
+
+.ak-shell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ak-wash), var(--ak-bg);
+}
+
+/* 纸面装饰：四角裁切角标、左下白碎片、右下点阵、通铺制图网格 */
+.ak-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    var(--ak-crop-tl) 16px 84px / 18px 18px no-repeat,
+    var(--ak-crop-tr) calc(100% - 16px) 84px / 18px 18px no-repeat,
+    var(--ak-crop-bl) 16px calc(100% - 16px) / 18px 18px no-repeat,
+    var(--ak-crop-br) calc(100% - 16px) calc(100% - 16px) / 18px 18px no-repeat,
+    var(--ak-shards) 26px calc(100% - 16px) / 380px 258px no-repeat,
+    var(--ak-dotfield) calc(100% - 240px) calc(100% - 128px) / 210px 98px no-repeat,
+    var(--ak-grid) 0 0 / 120px 120px;
+}
+
+/* 颗粒：整张纸轻轻压一层 */
+.ak-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--ak-grain);
+  opacity: 0.2;
+  mix-blend-mode: multiply;
+}
+
+/* ------------------------------------------------------------ 顶栏 */
+
+.ak-topbar {
+  position: relative;
+  z-index: var(--ak-z-topbar);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: 68px;
+  padding-right: 18px;
+  background: rgba(244, 247, 245, 0.86);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+
+/* 顶栏底边 = 一把刻度尺：墨线 + 每 8px 一道短刻度、每 40px 一道长刻度（02 的刻度） */
+.ak-topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ak-ink), var(--ak-ink)) 0 0 / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--ak-line-3) 0 1px, transparent 1px 40px) 0 0 / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, var(--ak-line-2) 0 1px, transparent 1px 8px) 0 0 / 100% 3px no-repeat;
+}
+
+.ak-brand { display: flex; align-items: center; gap: 13px; height: 100%; padding-left: 22px; }
+/* 品牌标：一小片不规则的雾，上面是白色的「首」 */
+.ak-brand__mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--ak-sage-lo);
+  clip-path: polygon(10% 0, 100% 7%, 90% 100%, 0 93%);
+  color: #fff;
+  font: 700 18px/1 var(--ak-font-serif);
+}
+.ak-brand__text { display: flex; flex-direction: column; gap: 7px; }
+.ak-brand__text b { color: var(--ak-text); font: 700 19px/1 var(--ak-font-serif); letter-spacing: 0.34em; }
+.ak-brand__text span { color: var(--ak-text-3); font: 400 9px/1 var(--ak-font-serif); letter-spacing: 0.22em; white-space: nowrap; }
+
+/* 导航 = 一条线上的三个站点（01 的节点连线） */
+.ak-nav { position: relative; display: flex; align-items: stretch; height: 100%; margin-left: 6px; }
+.ak-nav::before { content: ""; position: absolute; left: 31px; right: 31px; top: 20px; height: 1px; background: var(--ak-line-3); }
+
+.ak-nav__tab {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: 30px auto auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: 8px;
+  padding: 5px 26px 0;
+  color: var(--ak-text-2);
+  white-space: nowrap;
+  transition: color var(--ak-dur);
+}
+.ak-nav__tab::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: center;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--ak-line-3);
+  border-radius: 50%;
+  background: var(--ak-bg);
+  box-shadow: inset 0 0 0 2px var(--ak-bg), inset 0 0 0 3.5px var(--ak-line-3);
+  transition: background var(--ak-dur), border-color var(--ak-dur), box-shadow var(--ak-dur);
+}
+/* 编号像尺寸线上的标注：底色把线断开 */
+.ak-nav__idx { grid-column: 2; grid-row: 1; padding: 0 2px; background: var(--ak-bg); color: var(--ak-blue); font: 400 12px/1 var(--ak-font-serif); letter-spacing: 0.06em; }
+.ak-nav__ic { display: none; }
+.ak-nav__label { grid-column: 1 / 3; grid-row: 2; font: 700 14px/1 var(--ak-font); letter-spacing: 0.2em; }
+.ak-nav__en { grid-column: 1 / 3; grid-row: 3; margin-top: 6px; color: var(--ak-text-3); font: 400 9.5px/1 var(--ak-font-serif); letter-spacing: 0.3em; }
+
+.ak-nav__tab:hover { color: var(--ak-ink); }
+.ak-nav__tab:hover::before { border-color: var(--ak-ink); box-shadow: inset 0 0 0 2px var(--ak-bg), inset 0 0 0 3.5px var(--ak-ink); }
+.ak-nav__tab.is-active { color: var(--ak-ink); }
+.ak-nav__tab.is-active::before {
+  background: var(--ak-sage-lo);
+  border-color: var(--ak-sage-lo);
+  box-shadow: inset 0 0 0 2.5px var(--ak-bg), inset 0 0 0 5px var(--ak-sage-lo), 0 0 0 3px var(--ak-bg), 0 0 0 4px var(--ak-sage);
+}
+.ak-nav__tab.is-active .ak-nav__en { color: var(--ak-text-2); }
+
+.ak-topbar__right { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; }
+.ak-topbar__right > .ak-btn { flex: 0 0 auto; }
+
+.ak-topbar__deco { display: flex; align-items: center; gap: 14px; margin-right: 6px; color: var(--ak-text-3); font: 400 10px/1 var(--ak-font-serif); letter-spacing: 0.2em; white-space: nowrap; }
+.ak-topbar__deco .ak-barcode { width: 64px; height: 12px; }
+.ak-topbar__deco b { color: var(--ak-text-2); font-weight: 400; }
+.ak-topbar__deco > * { position: relative; }
+.ak-topbar__deco > * + *::before { content: ""; position: absolute; left: -8px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border: 1px solid var(--ak-line-3); border-radius: 50%; }
+
+/* 右缘装饰轨：竖排衬线小字 + 一根串着空心圆的轴线（02） */
+.ak-rail { position: fixed; right: 20px; top: 108px; bottom: 40px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 13px; pointer-events: none; }
+.ak-rail span { writing-mode: vertical-rl; color: var(--ak-blue); font: 400 11px/1 var(--ak-font-serif); letter-spacing: 0.42em; white-space: nowrap; }
+.ak-rail i {
+  flex: 1 1 auto;
+  width: 13px;
+  background:
+    radial-gradient(circle, var(--ak-bg) 3.5px, var(--ak-blue) 3.5px 4.5px, transparent 5px) 50% 14px / 13px 13px no-repeat,
+    radial-gradient(circle, var(--ak-bg) 3.5px, var(--ak-blue) 3.5px 4.5px, transparent 5px) 50% 50% / 13px 13px no-repeat,
+    radial-gradient(circle, var(--ak-bg) 3.5px, var(--ak-blue) 3.5px 4.5px, transparent 5px) 50% calc(100% - 14px) / 13px 13px no-repeat,
+    linear-gradient(var(--ak-blue), var(--ak-blue)) 50% 0 / 1px 100% no-repeat;
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------ 三界面轨道 */
+
+.ak-views { position: relative; height: 100%; overflow: hidden; }
+.ak-track { position: relative; z-index: 1; display: flex; width: 100%; height: 100%; transition: transform 620ms var(--ak-ease); will-change: transform; }
+.ak-track.no-transition { transition: none; }
+.ak-view { position: relative; isolation: isolate; flex: 0 0 100%; width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.ak-page { display: flex; flex-direction: column; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 0 34px 80px; }
+
+/* ------------------------------------------------------------ 页头：雾团 + 白色剪影 */
+
+.ak-phead { position: relative; isolation: isolate; display: flex; align-items: flex-end; gap: 20px; min-height: 232px; padding: 36px 0 28px; }
+
+/* 雾团：左缘是参差的斜切角（01 的拼贴块），内部是纹理 + 线稿 */
+.ak-phead::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -34px;
+  top: -36px;
+  width: min(52%, 680px);
+  height: calc(100% + 36px + 14px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 7% 100%, 0 86%, 6% 68%, 1% 48%, 8% 30%, 3% 13%);
+  background:
+    var(--ak-mass-art) 60% 50% / cover no-repeat,
+    linear-gradient(100deg, #bdd0c3 0%, #a2bcae 40%, #8aab9b 100%);
+}
+
+/* 白色衬线大字母：雾上的剪影；溢出雾团的部分融进纸里 */
+.ak-phead::after {
+  content: attr(data-letter);
+  position: absolute;
+  z-index: -1;
+  right: 8%;
+  top: 50%;
+  transform: translateY(-54%);
+  color: #fff;
+  font: 700 clamp(170px, 18vw, 250px) / 1 var(--ak-font-serif);
+  letter-spacing: -0.02em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ak-phead__main { flex: 0 1 48%; min-width: 0; }
+/* 放射线 + 大圆弧：从右上角外的消失点散开，压在雾团上、字下面 */
+.ak-phead__main::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -36px;
+  right: -34px;
+  width: 1400px;
+  height: 640px;
+  background: var(--ak-rays) 100% 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.ak-phead__tag { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; color: var(--ak-blue); font: 400 11px/1 var(--ak-font-serif); letter-spacing: 0.34em; text-transform: uppercase; }
+.ak-phead__tag::before { content: ""; flex: 0 0 auto; width: 10px; height: 10px; border: 1px solid var(--ak-ink); border-radius: 50%; background: radial-gradient(circle, var(--ak-ink) 0 2.2px, transparent 2.8px); }
+.ak-phead__tag::after { content: ""; flex: 1 1 auto; height: 1px; margin-left: 4px; background: repeating-linear-gradient(90deg, var(--ak-line-3) 0 1px, transparent 1px 5px); }
+
+.ak-phead__line { display: flex; align-items: baseline; gap: 18px; }
+.ak-phead__idx { color: var(--ak-blue); font: 400 66px/0.78 var(--ak-font-serif); letter-spacing: -0.02em; }
+.ak-phead__title { font: 700 38px/1 var(--ak-font-serif); letter-spacing: 0.22em; }
+.ak-phead__en { color: var(--ak-text-3); font: 400 13px/1 var(--ak-font-serif); letter-spacing: 0.42em; text-transform: uppercase; }
+.ak-phead__sub { max-width: 560px; margin-top: 18px; color: var(--ak-text-2); font-size: 13px; line-height: 1.8; }
+.ak-phead__main::after { content: ""; display: block; width: 150px; height: 16px; margin-top: 16px; background: var(--ak-nodes) 0 50% / 150px 16px no-repeat; }
+
+/* 工具条压在雾团上，所以垫一张纸签（白纸 + 细墨边 + 硬投影），按钮回到纸上才读得清 */
+.ak-phead__actions { position: absolute; right: 0; bottom: 21px; display: flex; align-items: center; gap: 8px; padding: 7px; background: var(--ak-bg-1); border: 1px solid var(--ak-line-2); box-shadow: 5px 5px 0 rgba(88, 124, 109, 0.3); }
+
+/* ------------------------------------------------------------ 小节标题 / 统计 / 键值 / 滑块 */
+
+.ak-sect { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.ak-sect b { display: inline-flex; align-items: center; gap: 10px; color: var(--ak-text); font: 700 15px/1 var(--ak-font-serif); letter-spacing: 0.2em; white-space: nowrap; }
+.ak-sect b::before { content: ""; width: 10px; height: 10px; border: 1px solid var(--ak-ink); border-radius: 50%; background: radial-gradient(circle, var(--ak-ink) 0 2.2px, transparent 2.8px); }
+.ak-sect span { color: var(--ak-blue); font: 400 11px/1 var(--ak-font-serif); letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; }
+.ak-sect::after { content: ""; flex: 1 1 auto; height: 1px; background: repeating-linear-gradient(90deg, var(--ak-line-3) 0 2px, transparent 2px 6px); }
+
+/* 统计：大号衬线数字 —— 点线 —— 小字（03 的点线路径） */
+.ak-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 30px; }
+.ak-stat { display: flex; align-items: baseline; }
+.ak-stat b { color: var(--ak-ink); font: 400 30px/1 var(--ak-font-serif); letter-spacing: 0.01em; }
+.ak-stat b::after { content: ""; display: inline-block; vertical-align: middle; width: 26px; height: 1px; margin: 0 10px; background: repeating-linear-gradient(90deg, var(--ak-line-3) 0 1px, transparent 1px 4px); }
+.ak-stat span { color: var(--ak-text-3); font: 500 11px/1 var(--ak-font); letter-spacing: 0.14em; }
+
+.ak-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; font-size: 13px; }
+.ak-kv span { color: var(--ak-text-3); }
+.ak-kv b { color: var(--ak-text); font-weight: 600; word-break: break-word; }
+
+.ak-slider { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
+.ak-slider__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ak-slider__label { font: 700 13px/1 var(--ak-font); letter-spacing: 0.1em; }
+.ak-range-box { width: 116px; text-align: right; }
+
+/* ------------------------------------------------------------ 启动画面 */
+
+.ak-boot { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: hidden; background: var(--ak-wash), var(--ak-bg); transition: opacity 300ms var(--ak-ease); }
+.ak-boot.is-out { opacity: 0; pointer-events: none; }
+.ak-boot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    var(--ak-crop-tl) 22px 22px / 22px 22px no-repeat,
+    var(--ak-crop-tr) calc(100% - 22px) 22px / 22px 22px no-repeat,
+    var(--ak-crop-bl) 22px calc(100% - 22px) / 22px 22px no-repeat,
+    var(--ak-crop-br) calc(100% - 22px) calc(100% - 22px) / 22px 22px no-repeat,
+    var(--ak-dotfield) 44px calc(100% - 126px) / 210px 98px no-repeat,
+    var(--ak-shards) calc(100% - 470px) 30px / 400px 271px no-repeat,
+    var(--ak-grid) 0 0 / 120px 120px;
+}
+.ak-boot::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--ak-grain); opacity: 0.2; mix-blend-mode: multiply; }
+
+.ak-boot__box { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; padding-top: 75px; }
+/* 中央雾团 */
+.ak-boot__box::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 0;
+  width: 520px;
+  height: 360px;
+  margin-left: -260px;
+  clip-path: polygon(4% 6%, 30% 0, 64% 3%, 97% 0, 100% 34%, 96% 66%, 100% 100%, 62% 97%, 34% 100%, 0 94%, 3% 60%, 0 30%);
+  background:
+    var(--ak-boot-art) center / cover no-repeat,
+    linear-gradient(120deg, #bdd0c3 0%, #a2bcae 45%, #8aab9b 100%);
+}
+/* 放射线 */
+.ak-boot__box::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 180px; width: 1500px; height: 686px; margin: -343px 0 0 -750px; background: var(--ak-rays) center / 100% 100% no-repeat; pointer-events: none; }
+
+/* 轨道：细弧 + 虚线外圈 + 两颗绕行的节点 + 一颗白色四角星 */
+.ak-boot__ring { --ring-size: 500px; position: absolute; left: 50%; top: 180px; width: 500px; height: 500px; margin: -250px 0 0 -250px; color: var(--ak-blue); pointer-events: none; }
+.ak-boot__ring i:nth-child(1) { border-width: 1px; border-top-color: var(--ak-blue); border-left-color: var(--ak-blue); animation-duration: 16s; }
+.ak-boot__ring i:nth-child(2) { inset: -36px; border-color: var(--ak-line-3); }
+.ak-boot__ring i:nth-child(3) { background: var(--ak-blue); box-shadow: calc(var(--ring-size) * 0.48) calc(var(--ring-size) * 0.83) 0 0 var(--ak-blue); animation-duration: 22s; }
+.ak-boot__ring b { inset: auto; left: 82%; top: 26%; width: 34px; height: 34px; background: var(--ak-spark) center / contain no-repeat; clip-path: none; }
+
+.ak-boot__mark { position: relative; z-index: 1; height: 210px; color: #fff; font: 700 84px/210px var(--ak-font-serif); letter-spacing: 0.34em; text-indent: 0.34em; white-space: nowrap; }
+.ak-boot__line { position: relative; width: 260px; height: 1px; margin-top: 75px; background: var(--ak-line-3); overflow: hidden; }
+.ak-boot__line::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 28%; background: var(--ak-sage-lo); animation: ak-boot-slide 1.3s var(--ak-ease) infinite; }
+.ak-boot__text { margin-top: 16px; color: var(--ak-blue); font: 400 11px/1 var(--ak-font-serif); letter-spacing: 0.36em; text-indent: 0.36em; text-transform: uppercase; }
+
+@keyframes ak-boot-slide { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
+
+.ak-boot__corner { position: absolute; bottom: 40px; display: flex; align-items: center; gap: 12px; color: var(--ak-text-2); font: 400 10.5px/1 var(--ak-font-serif); letter-spacing: 0.24em; }
+.ak-boot__corner.is-bl { left: 46px; }
+.ak-boot__corner.is-br { right: 46px; }
+.ak-boot__bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 14px; }
+.ak-boot__bars i { width: 2px; background: var(--ak-sage); }
+.ak-boot__bars i:nth-child(1) { height: 40%; }
+.ak-boot__bars i:nth-child(2) { height: 70%; }
+.ak-boot__bars i:nth-child(3) { height: 100%; background: var(--ak-blue); }
+.ak-boot__bars i:nth-child(4) { height: 55%; }
+.ak-boot__bars i:nth-child(5) { height: 85%; }
+.ak-boot__block { width: 120px; height: 10px; background: repeating-linear-gradient(90deg, var(--ak-ink) 0 2px, transparent 2px 4px, var(--ak-ink) 4px 5px, transparent 5px 9px); opacity: 0.7; }
+
+/* ------------------------------------------------------------ 响应式 */
+
+@media (max-width: 1780px) {
+  .ak-topbar__deco .ak-barcode,
+  .ak-topbar__deco .is-web { display: none; }
+}
+
+@media (max-width: 1560px) {
+  .ak-nav__en { display: none; }
+}
+
+@media (max-width: 1500px) {
+  /* 「格式速查」「重载」收成图标按钮（title 仍在） */
+  .ak-topbar__right .ak-btn--tool .ak-btn__in { padding: 0 9px; }
+  .ak-topbar__right .ak-btn--tool .ak-btn__in > span:not(.ic-svg) { display: none; }
+}
+
+@media (max-width: 1400px) {
+  .ak-topbar__deco { display: none; }
+  .ak-nav__tab { padding: 5px 18px 0; }
+  .ak-nav::before { left: 23px; right: 23px; }
+  .ak-phead::after { font-size: 200px; }
+  .ak-phead::before { width: min(50%, 560px); }
+}
+
+@media (max-width: 1180px) {
+  .ak-rail { display: none; }
+}
+
+@media (max-width: 920px) {
+  .ak-brand__text { display: none; }
+  .ak-badge { display: none; }
+}
+
+@media (max-width: 760px) {
+  .ak-page { padding: 0 14px 48px; }
+  .ak-phead { flex-direction: column; align-items: flex-start; min-height: 0; padding: 26px 0 22px; }
+  .ak-phead__main { flex: 1 1 auto; }
+  .ak-phead__actions { position: static; margin-top: 16px; }
+  .ak-phead::before { right: -14px; top: -26px; width: 70%; height: calc(100% + 26px); opacity: 0.7; }
+  .ak-phead::after,
+  .ak-phead__main::before { display: none; }
+  .ak-nav__tab { padding: 5px 12px 0; }
+  .ak-nav__idx { display: none; }
+  .ak-boot__corner { display: none; }
+  .ak-boot__box::before { width: 320px; height: 240px; margin-left: -160px; }
+  .ak-boot__mark { height: 150px; font-size: 56px; line-height: 150px; }
+  .ak-boot__line { margin-top: 15px; }
+  .ak-boot__ring { display: none; }
+}
+
+/* ------------------------------------------------------------------ 主题下拉（合并版专属）
+
+   只有合并版顶栏有这枚下拉（app/main.js 的 themeSelect()）；独立版把主题钉死在 <html data-theme> 上，不出现它。
+   三套主题的 DOM 完全一样，这里只换强调色：青岸用灰绿，副标题用黄铜。 */
+
+.ak-theme { position: relative; flex: 0 0 auto; --th-accent: var(--ak-sage-lo); --th-sub: var(--ak-gold-hi); }
+.ak-theme__btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--ak-line-3);
+  border-radius: var(--ak-radius);
+  background: var(--ak-bg-1);
+  color: var(--ak-ink);
+  font: 700 12px/1 var(--ak-font);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--ak-dur) var(--ak-ease);
+}
+.ak-theme__btn:hover,
+.ak-theme[data-open='true'] .ak-theme__btn { border-color: var(--ak-ink); }
+.ak-theme__swatch { flex: none; width: 12px; height: 12px; border: 1px solid var(--ak-line-3); border-radius: calc(var(--ak-radius) * 0.5); }
+.ak-theme__caret {
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--ak-dur) var(--ak-ease);
+}
+.ak-theme[data-open='true'] .ak-theme__caret { margin-top: 3px; transform: rotate(225deg); }
+
+.ak-theme__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 9px);
+  z-index: 5;
+  display: none;
+  gap: 2px;
+  min-width: 196px;
+  padding: 6px;
+  border: 1px solid var(--ak-ink);
+  border-radius: var(--ak-radius);
+  background: var(--ak-bg-1);
+  box-shadow: var(--ak-shadow);
+}
+.ak-theme[data-open='true'] .ak-theme__menu { display: grid; }
+
+.ak-theme__opt {
+  position: relative;
+  appearance: none;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: calc(var(--ak-radius) * 0.5);
+  background: transparent;
+  color: var(--ak-text-2);
+  font: 700 13px/1 var(--ak-font);
+  letter-spacing: 0.14em;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--ak-dur) var(--ak-ease),
+    color var(--ak-dur) var(--ak-ease);
+}
+.ak-theme__opt em { font: normal 10px/1 var(--ak-font-mono); letter-spacing: 0.2em; color: var(--ak-text-3); }
+.ak-theme__opt:hover { background: var(--ak-bg-2); color: var(--ak-ink); }
+.ak-theme__opt.is-active { background: var(--th-accent); color: #fff; }
+.ak-theme__opt.is-active em { color: var(--th-sub); }

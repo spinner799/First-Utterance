@@ -90,7 +90,12 @@ Key 只存在你这台电脑的 `config/director.json` 里，不会进浏览器�
 使用说明.md               这一份
 技术思路.md               引擎、提示词、世界书的设计思路
 server/                  零依赖 Node HTTP 服务
-web/                     前端（原生 ES 模块，无需构建）
+web/                     前端 · 五主题合并版（原生 ES 模块，无需构建；默认「归尘」）
+web-next/                归尘 v2 独立前端
+web-next-v4/             青岸 v4 独立前端
+web-next-v5/             澄金 v5 独立前端
+web-next-v6/             圣迹 v6 独立前端
+web-next-v7/             星沙 v7 独立前端
 config/director.json     模型配置（API Key 已清空，等你填）
 worlds/泰拉大地/          world.json + lorebook.json（世界书 2586 条）
 assets/                  泰拉大地的背景 / 立绘 / 人物卡
@@ -98,6 +103,16 @@ saves/                   只有 101 105 五个可玩开头（不含任何测试�
 ```
 
 **没有带**：任何 API Key、开发时的工具/文档/参考素材、其他世界的素材与留存、测试存档、游玩记录、ComfyUI 生成图。
+
+### 前端主题
+
+正式前端 `web/` 是五套主题的合并版，右上角主题下拉可切换：**归尘**（默认）/ **青岸** / **澄金** / **星沙** / **圣迹**。
+每套主题的独立前端也保留在仓库里：`web-next/`（归尘）、`web-next-v4/`（青岸）、`web-next-v5/`（澄金）、`web-next-v6/`（圣迹）、`web-next-v7/`（星沙）。
+开发时想单独预览某套主题，可指定目录启动预览服务（先让 8787 后端跑着）：
+
+```powershell
+$env:WEB_DIR='web-next-v7'; $env:PORT='8796'; node tools\dev-server.mjs
+```
 
 ---
 

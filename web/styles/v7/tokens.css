@@ -1,0 +1,142 @@
+/* ==========================================================================
+   首言 · 设计令牌（舟味 v7，「星沙」）
+   --------------------------------------------------------------------------
+   色调大方向：白 / 淡香槟金 / 蓝。画面语言从舟味参考图里学来（02 / 03 / 05 权重略高）：
+
+     · 纸：暖白，纤维颗粒很淡；底子上永远有一层极淡的结构（网格 / 淡色块 / 虚线带）
+     · 墨：只做正文、标签条、主按钮、大字
+     · 蓝：钴蓝是唯一的强色 —— 大圆、1px 的线、节点、选区框；面积克制
+     · 金：淡香槟金 —— 环、箔、条纹、珠、一小截短线
+     · 朱：只有极小的一点点（警示、危险态）
+
+   字体随包（fonts.css）：Cormorant Garamond / Noto Serif SC / IBM Plex Mono。
+   原画与纹理在 styles/media/ 下。
+   ========================================================================== */
+
+:root {
+  /* ---- 纸 ---- */
+  --ak-void: #f3f2ee; /* 凹下去的底：输入框、代码块、图版衬底 */
+  --ak-bg: #fcfbf9; /* 页面 */
+  --ak-bg-1: #ffffff; /* 面板 / 行 / 纸片 */
+  --ak-bg-2: #f7f6f2; /* 次级填充 */
+  --ak-bg-3: #f1efe8; /* 悬停 / 选中 */
+  --ak-bg-4: #e6e3da;
+
+  /* ---- 线 ---- */
+  --ak-line: rgba(20, 22, 27, 0.09);
+  --ak-line-2: rgba(20, 22, 27, 0.17);
+  --ak-line-3: rgba(20, 22, 27, 0.4);
+
+  /* ---- 字 ---- */
+  --ak-text: #1d2028;
+  --ak-text-2: #5a5f6b;
+  --ak-text-3: #9398a3;
+  --ak-ink: #14161b; /* 标签条、主按钮、大字 */
+  --ak-white: #ffffff;
+
+  /* ---- 淡香槟金 ---- */
+  --ak-gold: #cdb88a;
+  --ak-gold-hi: #ece1c6;
+  --ak-gold-lo: #a8905c;
+  --ak-gold-ink: #7d6a3c; /* 白底上的金色小字 */
+  --ak-gold-dim: rgba(205, 184, 138, 0.18);
+
+  /* ---- 钴蓝 ---- */
+  --ak-blue: #1f3fd0;
+  --ak-blue-hi: #3452ea;
+  --ak-blue-lo: #162c9c;
+  --ak-blue-dim: rgba(31, 63, 208, 0.07);
+  --ak-peri: #c3cbee; /* 蓝的「轻一档」：虚线带、网点 */
+  --ak-peri-dim: rgba(195, 203, 238, 0.42);
+
+  /* ---- 语义色：ok / warn / bad 直接取调色板里的蓝 / 金 / 朱 ---- */
+  --ak-cyan: var(--ak-blue);
+  --ak-cyan-dim: var(--ak-blue-dim);
+  --ak-amber: var(--ak-gold-lo);
+  --ak-amber-dim: var(--ak-gold-dim);
+  --ak-red: #c8402f;
+  --ak-red-dim: rgba(200, 64, 47, 0.07);
+  --ak-green: var(--ak-blue);
+  --ak-green-dim: var(--ak-blue-dim);
+  --ak-magenta: #b8324a;
+  --ak-dot: var(--ak-gold);
+
+  /* ---- 按钮（深色舞台里会整体翻一遍） ---- */
+  --ak-btn-bg: #ffffff;
+  --ak-btn-bd: rgba(20, 22, 27, 0.36);
+  --ak-btn-fg: var(--ak-ink);
+  --ak-btn-bg-hi: var(--ak-ink);
+  --ak-btn-fg-hi: #ffffff;
+
+  /* ---- 字体 ---- */
+  --ak-font: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "HarmonyOS Sans SC",
+    "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
+  /* 展示衬线：拉丁与数字走 Cormorant，中文落到思源宋体 */
+  --ak-font-serif: "Cormorant Garamond", "Noto Serif SC", "Source Han Serif SC", "Songti SC",
+    "STZhongsong", "SimSun", serif;
+  /* 纯中文衬线：标题、名字、面板题 */
+  --ak-font-song: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STZhongsong", "SimSun",
+    serif;
+  /* 拉丁展示体：章节号、大数字、英文小标 */
+  --ak-font-en: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  /* 等宽小字：编号、坐标、读数 */
+  --ak-font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, "SF Mono", Menlo, "Courier New",
+    monospace;
+
+  /* ---- 动效 ---- */
+  --ak-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ak-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ak-dur: 220ms;
+
+  /* ---- 形状：全直角，只有节点、环、珠是圆 ---- */
+  --ak-radius: 0px;
+  --ak-node: 7px;
+  --ak-shadow: 0 1px 0 rgba(20, 22, 27, 0.04), 0 26px 60px -30px rgba(125, 106, 60, 0.34);
+  --ak-shadow-hi: 0 2px 0 rgba(205, 184, 138, 0.55), 0 28px 54px -30px rgba(125, 106, 60, 0.48);
+  --ak-focus: 0 0 0 3px rgba(205, 184, 138, 0.32);
+
+  /* ---- 条码（用 currentColor 画，亮暗两面色都跟着文字走） ---- */
+  --ak-barcode: repeating-linear-gradient(
+    90deg,
+    currentColor 0 1px, transparent 1px 3px,
+    currentColor 3px 5px, transparent 5px 6px,
+    currentColor 6px 7px, transparent 7px 10px,
+    currentColor 10px 11px, transparent 11px 13px,
+    currentColor 13px 16px, transparent 16px 17px,
+    currentColor 17px 18px, transparent 18px 21px
+  );
+
+  /* ---- 纹理与原画 ---- */
+  --ak-grain: url("./media/grain.png");
+  --ak-grain-light: url("./media/grain-light.png");
+  --ak-foil: url("./media/foil.png");
+  --ak-dove: url("./media/dove.png");
+  --ak-bust: url("./media/bust.png");
+  --ak-veiled: url("./media/veiled.png");
+  --ak-skyline: url("./media/skyline.png");
+  --ak-bustline: url("./media/bustline.png");
+  --ak-sil-girl: url("./media/sil-girl.png");
+  --ak-sil-wing: url("./media/sil-wing.png");
+  --ak-inkcloud: url("./media/inkcloud.png");
+  --ak-veil: url("./media/inkcloud.png");
+  --ak-standin: url("./media/sil-wing.png");
+
+  /* 极淡的点阵：素材卡的衬底 */
+  --ak-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='7' cy='7' r='.7' fill='%2314161b' fill-opacity='.15'/%3E%3C/svg%3E");
+
+  /* 空舞台的轨道线（学 01）：钴蓝细弧 + 节点 + 一条白带 */
+  --ak-orbit-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'%3E%3Cg fill='none' stroke='%231f3fd0' stroke-width='1.1'%3E%3Cpath d='M-40 250C260 120 520 150 760 300S1260 520 1640 330' stroke-opacity='.55'/%3E%3Cpath d='M-40 120C300 300 620 330 900 210S1380 60 1640 180' stroke-opacity='.4'/%3E%3Ccircle cx='800' cy='470' r='300' stroke-opacity='.34'/%3E%3Ccircle cx='800' cy='470' r='386' stroke-opacity='.2'/%3E%3C/g%3E%3Cg fill='%23fcfbf9' stroke='%231f3fd0' stroke-width='1.1'%3E%3Ccircle cx='760' cy='300' r='6'/%3E%3Ccircle cx='900' cy='210' r='6'/%3E%3Ccircle cx='1240' cy='452' r='5'/%3E%3Ccircle cx='540' cy='690' r='5'/%3E%3C/g%3E%3Cg fill='none' stroke='%23cdb88a' stroke-width='1'%3E%3Ccircle cx='800' cy='470' r='342'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* 空心六边形（选项的编号徽） */
+  --ak-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 38'%3E%3Cpath d='M17 1.3 31.8 9.8v18.4L17 36.7 2.2 28.2V9.8z' fill='none' stroke='%2314161b' stroke-width='1.2'/%3E%3C/svg%3E");
+  --ak-hex-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 38'%3E%3Cpath d='M17 1.3 31.8 9.8v18.4L17 36.7 2.2 28.2V9.8z' fill='none' stroke='%231f3fd0' stroke-width='1.2'/%3E%3C/svg%3E");
+
+  /* 下拉箭头 */
+  --ak-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2314161b' stroke-width='1.2'/%3E%3C/svg%3E");
+
+  /* ---- 层级 ---- */
+  --ak-z-topbar: 40;
+  --ak-z-player: 60;
+  --ak-z-modal: 90;
+  --ak-z-toast: 120;
+}
