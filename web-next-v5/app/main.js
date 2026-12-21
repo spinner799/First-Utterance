@@ -59,7 +59,7 @@ const ctx = {
 const badgeText = h('span', null, '正在连接本地服务……');
 const badge = h('div', { class: 'ak-badge is-pending' }, h('i'), badgeText);
 
-/* 顶栏右侧的小字：版本号 + 实时时间（REV 0.2.0 · WEB PROFILE 22:02:03） */
+/* 顶栏右侧的小字：版本号 + 实时时间（REV 0.3.0 · WEB PROFILE 22:02:03） */
 const clock = h('span', null, '');
 const tickClock = () => {
   const d = new Date();
@@ -77,7 +77,7 @@ const toolBtn = (opts) => {
 };
 
 const topbarRight = h('div', { class: 'ak-topbar__right' },
-  h('div', { class: 'ak-topbar__deco' }, barcode(), h('b', null, 'REV 0.2.0'), h('span', { class: 'is-web' }, 'WEB PROFILE'), clock),
+  h('div', { class: 'ak-topbar__deco' }, barcode(), h('b', null, 'REV 0.3.0'), h('span', { class: 'is-web' }, 'WEB PROFILE'), clock),
   badge
 );
 const topbar = h('header', { class: 'ak-topbar' },

@@ -1404,7 +1404,7 @@ async function handleHttp(req, res) {
       return sendJSON(res, 200, {
         ok: true,
         app: '首言 · First Utterance',
-        version: '0.2.0',
+        version: '0.3.0',
         root: ROOT,
         dirs: { saves: SAVES_DIR, assets: ASSETS_DIR },
         time: Date.now(),
@@ -1542,7 +1542,7 @@ server.on('error', async (err) => {
 
 pluginHost.load().catch((e) => console.error('  插件加载失败：', e)).finally(() => server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
-  banner('首言 · First Utterance   本地叙事引擎 v0.2', [
+  banner('首言 · First Utterance   本地叙事引擎 v0.3', [
     `界面地址 : ${url}`,
     `存档目录 : ${SAVES_DIR}`,
     `素材目录 : ${ASSETS_DIR}`,

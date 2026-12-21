@@ -175,8 +175,8 @@
 
 /* ------------------------------------------------------------ 立绘 */
 
-.vn-sprite { position: absolute; bottom: 0; left: 50%; display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; will-change: transform, opacity; filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55)); transition: filter 380ms var(--ak-ease); }
-.vn-sprite-img { display: block; height: 92%; width: auto; max-width: none; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.vn-sprite { position: absolute; bottom: 0; left: 50%; height: 86%; display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; will-change: transform, opacity; filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55)); transition: filter 380ms var(--ak-ease); }
+.vn-sprite-img { display: block; height: auto; width: auto; max-height: 100%; max-width: min(48vw, 660px); object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .vn-sprite.is-dimmed { filter: brightness(0.42) saturate(0.72) contrast(1.03); }
 .vn-sprites.has-focus .vn-sprite:not(.is-dimmed) { filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px rgba(255, 255, 255, 0.16)); }
 
@@ -201,7 +201,7 @@
 
 /* ------------------------------------------------------------ 对白 */
 
-.vn-dialogue { position: absolute; left: 7%; right: 7%; bottom: 3.2%; z-index: 30; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; transition: opacity 240ms var(--ak-ease), transform 320ms var(--ak-ease-out); }
+.vn-dialogue { position: absolute; left: 7%; right: 7%; bottom: 5.2%; z-index: 30; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; transition: opacity 240ms var(--ak-ease), transform 320ms var(--ak-ease-out); }
 .vn-stage.no-textbox .vn-dialogue { opacity: 0; transform: translateY(10px); }
 
 .vn-textbox { position: relative; width: 100%; min-height: 88px; padding: 4px 0 18px; }

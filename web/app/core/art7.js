@@ -132,7 +132,7 @@ function storyPlate() {
     box(156, 44, 5, 5, 'is-node'),
     box(156, 124, 5, 5, 'is-node'),
     box(102, 124, 5, 5, 'is-node'),
-    txt(48, 60, 'REV 0.2.0', 'is-gray'),
+    txt(48, 60, 'REV 0.3.0', 'is-gray'),
     /* 微标注 */
     box(104, 152, 26, 18, 'is-ink'),
     txt(134, 174, '@100', 'is-ink'),
