@@ -132,11 +132,12 @@ export function createWorldView(ctx = {}) {
   };
 
   /* 有没保存的改动时，关页面 / 刷新前拦一下 */
-  window.addEventListener('beforeunload', (e) => {
+  const onBeforeUnload = (e) => {
     if (!state.dirty) return;
     e.preventDefault();
     e.returnValue = '';
-  });
+  };
+  window.addEventListener('beforeunload', onBeforeUnload);
 
   /* ---------------------------------------------------------------- 左栏 */
 
@@ -841,6 +842,13 @@ export function createWorldView(ctx = {}) {
       if (!state.worlds.length && !state.loading) refresh();
     },
     refresh,
+    /* 合并版切主题时路由会问一句：有没保存的改动就拦下，别让它悄悄丢掉 */
+    isDirty() {
+      return !!state.dirty;
+    },
+    destroy() {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    },
   };
 }
 

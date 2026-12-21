@@ -1,0 +1,274 @@
+/* ============================================================
+ * 舟味 v4「青雾」· 视图层
+ * ------------------------------------------------------------
+ * 故事列表 / 世界 / 角色与素材 / 弹窗里的编辑器。
+ * 这里只放「跨界面复用」的复合结构；原子件（按钮 / 输入 / 行 / 面板）都在 base.css。
+ * 造型：没有卡片框 —— 图片垫在一片外扩的灰绿雾团上；悬停给图片加白色描边。
+ * ============================================================ */
+
+/* ------------------------------------------------------------ 工具条 */
+
+.ak-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; min-height: 40px; }
+.ak-search-box { position: relative; display: flex; align-items: center; min-width: 260px; }
+.ak-search-box > .ic-svg { position: absolute; left: 0; width: 15px; height: 15px; color: var(--ak-sage-lo); pointer-events: none; }
+.ak-search-box .ak-input { width: 100%; padding-left: 24px; }
+
+/* 故事列表：一条竖线串起每一行的节点 */
+.ak-page > .ak-list::before { content: ""; position: absolute; left: 21px; top: 20px; bottom: 20px; width: 1px; background: var(--ak-line-2); }
+
+/* ------------------------------------------------------------ 素材卡片：图片垫在雾团上 */
+
+.ak-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 26px 22px; }
+.ak-grid--pick { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 14px; }
+.ak-more { display: flex; justify-content: center; padding: 22px 0 6px; }
+.ak-more:empty { display: none; }
+
+.ak-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--ak-dur) var(--ak-ease);
+}
+.ak-card:hover { transform: translateY(-3px); }
+
+.ak-card__thumb { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 9px 10px 13px; }
+.ak-card__thumb > * { position: relative; z-index: 1; }
+.ak-card__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: drop-shadow(0 6px 10px rgba(20, 26, 29, 0.16)); transition: filter var(--ak-dur) var(--ak-ease), transform var(--ak-dur) var(--ak-ease); }
+
+/* 垫图的那片雾：四边都略大于图片，四种不规则外形轮换 */
+.ak-card__thumb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    var(--ak-halftone) 0 0 / 8px 8px,
+    linear-gradient(160deg, #d4e2d9 0%, #b4cabb 100%);
+  clip-path: polygon(3% 8%, 40% 2%, 44% 7%, 97% 0, 100% 90%, 6% 100%);
+  transition: background var(--ak-dur), transform var(--ak-dur) var(--ak-ease);
+}
+.ak-card:nth-child(4n + 2) .ak-card__thumb::before { clip-path: polygon(0 4%, 62% 0, 66% 5%, 94% 0, 100% 94%, 8% 100%); }
+.ak-card:nth-child(4n + 3) .ak-card__thumb::before { clip-path: polygon(5% 0, 100% 6%, 97% 62%, 93% 66%, 96% 100%, 0 92%); }
+.ak-card:nth-child(4n + 4) .ak-card__thumb::before { clip-path: polygon(0 0, 96% 5%, 100% 96%, 52% 100%, 48% 95%, 4% 100%); }
+
+/* 悬停：图片浮起 + 白色描边（01 的白色轮廓） */
+.ak-card:hover .ak-card__thumb img {
+  transform: translateY(-3px) scale(1.03);
+  filter:
+    drop-shadow(1.5px 0 0 #fff)
+    drop-shadow(-1.5px 0 0 #fff)
+    drop-shadow(0 1.5px 0 #fff)
+    drop-shadow(0 -1.5px 0 #fff)
+    drop-shadow(0 10px 12px rgba(20, 26, 29, 0.2));
+}
+.ak-card:hover .ak-card__thumb::before { transform: scale(1.03) rotate(-0.6deg); }
+
+.ak-card__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 11px 2px 0; }
+.ak-card__name { color: var(--ak-text); font: 700 14px/1.45 var(--ak-font-serif); letter-spacing: 0.06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color var(--ak-dur); }
+.ak-card:hover .ak-card__name { color: var(--ak-sage-deep); }
+/* 元信息：点线 —— 数值 */
+.ak-card__meta { display: flex; align-items: center; gap: 8px; color: var(--ak-text-3); font-size: 12px; line-height: 1.2; }
+.ak-card__meta::before { content: ""; flex: 1 1 auto; height: 1px; background: repeating-linear-gradient(90deg, var(--ak-line-3) 0 1px, transparent 1px 4px); }
+.ak-card__meta .ak-num { font-family: var(--ak-font-mono); letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-card__desc { color: var(--ak-text-2); font-size: 12px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ak-card__desc.is-bad { color: var(--ak-red); }
+.ak-card__tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+
+.ak-card__actions { position: absolute; top: 2px; right: 2px; z-index: 3; display: flex; gap: 6px; opacity: 0; transform: translateY(-4px); transition: opacity var(--ak-dur), transform var(--ak-dur) var(--ak-ease); }
+.ak-card:hover .ak-card__actions,
+.ak-card:focus-within .ak-card__actions { opacity: 1; transform: none; }
+.ak-card__actions .ak-ibtn { background: #fff; border-color: var(--ak-ink); color: var(--ak-ink); }
+.ak-card__actions .ak-ibtn:hover { background: var(--ak-sage-lo); border-color: var(--ak-sage-lo); color: #fff; }
+.ak-card__actions .ak-ibtn.is-danger { border-color: var(--ak-red); color: var(--ak-red); }
+.ak-card__actions .ak-ibtn.is-danger:hover { background: var(--ak-red); border-color: var(--ak-red); color: #fff; }
+
+/* 非图片文件：雾团上直接放图标与后缀 */
+.ak-card__thumb.is-file { align-content: center; gap: 8px; color: var(--ak-sage-deep); }
+.ak-card__thumb.is-file .ic-svg { width: 30px; height: 30px; }
+.ak-card__thumb.is-file span { font: 400 10px/1 var(--ak-font-serif); letter-spacing: 0.3em; }
+
+/* 角色卡：雾团（带一点角色色）上的白色衬线首字 + 白色细圆环 */
+.ak-card__thumb.is-char { aspect-ratio: 16 / 10; }
+.ak-card__thumb.is-char::before {
+  background:
+    var(--ak-halftone) 0 0 / 8px 8px,
+    linear-gradient(160deg, color-mix(in srgb, var(--char-color, #587c6d) 14%, #cddcd2) 0%, color-mix(in srgb, var(--char-color, #587c6d) 30%, #a9c2b4) 100%);
+}
+.ak-card__initial { display: grid; place-items: center; width: 84px; height: 84px; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 50%; color: #fff; font: 700 44px/1 var(--ak-font-serif); transition: transform var(--ak-dur) var(--ak-ease); }
+.ak-card:hover .ak-card__initial { transform: scale(1.06); }
+
+/* 坏掉的卡片：雾团换成绯红调 */
+.ak-card.is-broken .ak-card__thumb::before { background: var(--ak-halftone) 0 0 / 8px 8px, linear-gradient(160deg, #ecd9dc 0%, #d9b4ba 100%); }
+.ak-card.is-broken .ak-card__name { color: var(--ak-red); }
+
+/* 勾选卡（世界页的素材选择） */
+.ak-card--pick .ak-card__thumb { padding: 6px 7px 8px; }
+.ak-card--pick.is-picked .ak-card__thumb::before { background: var(--ak-halftone) 0 0 / 8px 8px, linear-gradient(160deg, #8fb09e 0%, #587c6d 100%); }
+.ak-card--pick.is-picked .ak-card__name { color: var(--ak-sage-deep); }
+.ak-card__check { position: absolute; right: 2px; top: 2px; z-index: 3; display: grid; place-items: center; width: 26px; height: 26px; background: var(--ak-sage-lo); border: 1px solid #fff; border-radius: 50%; color: #fff; }
+.ak-card__check .ic-svg { width: 13px; height: 13px; }
+
+/* 拖拽上传：没有框，只是一片雾 */
+.ak-drop { display: flex; flex-direction: column; gap: 18px; transition: background var(--ak-dur); }
+.ak-drop.is-drag { background: linear-gradient(180deg, rgba(88, 124, 109, 0.12), transparent 72%); }
+
+/* 预览 */
+.ak-preview { display: flex; flex-direction: column; gap: 14px; }
+.ak-preview__img { display: block; width: 100%; max-height: 62vh; object-fit: contain; background: var(--ak-dots) 0 0 / 14px 14px, var(--ak-bg-2); border: 1px solid var(--ak-line-2); }
+.ak-preview__audio { width: 100%; height: 44px; }
+.ak-preview__foot { display: flex; align-items: center; gap: 10px; }
+
+/* 模板条目 */
+.ak-tpl { display: grid; gap: 0; }
+.ak-tpl__item { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--ak-line); text-align: left; transition: color var(--ak-dur); }
+.ak-tpl__item::before { content: ""; position: absolute; z-index: -1; inset: 3px 0; background: var(--ak-mist); clip-path: polygon(0 10%, 100% 0, 100% 90%, 0 100%); opacity: 0; transition: opacity var(--ak-dur) var(--ak-ease); }
+.ak-tpl__item:hover::before,
+.ak-tpl__item.is-active::before { opacity: 1; }
+.ak-tpl__item b { color: var(--ak-text); font: 700 14px/1.45 var(--ak-font-serif); letter-spacing: 0.08em; }
+.ak-tpl__item span { color: var(--ak-text-2); font-size: 12.5px; line-height: 1.6; }
+
+/* ------------------------------------------------------------ 世界页：左栏节点链 + 右栏制图区 */
+
+.ak-split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 26px; align-items: start; }
+.ak-split__side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 190px); overflow-y: auto; padding: 6px 6px 6px 2px; }
+.ak-split__main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.ak-list--worlds::before { content: ""; position: absolute; left: 17px; top: 16px; bottom: 16px; width: 1px; background: var(--ak-line-2); }
+
+.ak-witem {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 8px 13px 0;
+  border-bottom: 1px solid var(--ak-line);
+  text-align: left;
+  transition: color var(--ak-dur);
+}
+.ak-witem::before { content: ""; position: absolute; z-index: -1; inset: 3px 0; background: var(--ak-mist); clip-path: polygon(0 10%, 100% 0, 100% 90%, 0 100%); opacity: 0; transition: opacity var(--ak-dur) var(--ak-ease); }
+.ak-witem:hover::before { opacity: 1; }
+/* 选中的世界：一整块深雾，上面的字全部翻白 */
+.ak-witem.is-active::before { opacity: 1; background: var(--ak-halftone) 0 0 / 8px 8px, linear-gradient(100deg, #7fa090 0%, #587c6d 100%); }
+.ak-witem__ic { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; background: var(--ak-bg); border: 1px solid var(--ak-line-3); border-radius: 50%; color: var(--ak-sage-lo); transition: background var(--ak-dur), color var(--ak-dur), border-color var(--ak-dur), box-shadow var(--ak-dur); }
+.ak-witem:hover .ak-witem__ic { border-color: var(--ak-sage-lo); box-shadow: 0 0 0 3px var(--ak-bg), 0 0 0 4px var(--ak-sage); }
+.ak-witem.is-active .ak-witem__ic { background: #fff; border-color: #fff; color: var(--ak-sage-deep); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3); }
+.ak-witem__ic .ic-svg { width: 16px; height: 16px; }
+.ak-witem__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ak-witem__main b { color: var(--ak-text); font: 700 15px/1.35 var(--ak-font-serif); letter-spacing: 0.06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-witem__main span { color: var(--ak-text-3); font-size: 12px; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-witem.is-active .ak-witem__main b { color: #fff; }
+.ak-witem.is-active .ak-witem__main span { color: rgba(255, 255, 255, 0.8); }
+
+/* 世界标题块：四边中点带刻度的细框（02） */
+.ak-whead { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 20px 22px; background: var(--ak-bg-1); border: 1px solid var(--ak-line-3); }
+.ak-whead::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ak-line-3), var(--ak-line-3)) 50% 0 / 1px 6px no-repeat,
+    linear-gradient(var(--ak-line-3), var(--ak-line-3)) 50% 100% / 1px 6px no-repeat,
+    linear-gradient(var(--ak-line-3), var(--ak-line-3)) 0 50% / 6px 1px no-repeat,
+    linear-gradient(var(--ak-line-3), var(--ak-line-3)) 100% 50% / 6px 1px no-repeat;
+}
+.ak-whead__main { flex: 1 1 320px; min-width: 0; }
+.ak-whead__title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ak-whead__title h3 { color: var(--ak-text); font: 700 24px/1.25 var(--ak-font-serif); letter-spacing: 0.12em; }
+.ak-whead__sub { margin-top: 8px; color: var(--ak-text-2); font-size: 13px; line-height: 1.65; }
+.ak-whead__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ak-wbody { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.ak-subhead { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--ak-line); }
+.ak-subhead b { position: relative; padding-left: 16px; color: var(--ak-text); font: 800 13px/1 var(--ak-font); letter-spacing: 0.16em; }
+.ak-subhead b::before { content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -4px; border: 1px solid var(--ak-ink); border-radius: 50%; }
+.ak-subhead span { color: var(--ak-text-3); font-size: 12px; }
+
+/* 状态栏字段行 */
+.ak-row--field { align-items: flex-start; }
+.ak-row__idx { flex: 0 0 auto; width: 30px; padding-top: 8px; color: var(--ak-blue); font: 400 15px/1 var(--ak-font-serif); letter-spacing: 0.04em; }
+.ak-row__grid { display: grid; grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1.6fr); gap: 14px; align-items: center; }
+.ak-row--field .ak-row__actions { padding-top: 2px; }
+
+/* ------------------------------------------------------------ 弹窗内容：扫描结果 / 格式速查 / 导演接口 / 剧本编辑器 */
+
+.ak-scan-result { display: flex; flex-direction: column; gap: 8px; min-height: 56px; }
+.ak-scan-result .ak-empty { padding: 18px 12px; }
+
+.ak-spec { display: flex; flex-direction: column; gap: 16px; }
+.ak-spec__group { display: flex; flex-direction: column; gap: 10px; }
+.ak-spec__hint { color: var(--ak-text-2); font-size: 13px; line-height: 1.65; }
+.ak-spec__items { display: flex; flex-direction: column; }
+.ak-spec__item { display: grid; grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.7fr); gap: 14px; align-items: baseline; padding: 9px 4px; border-bottom: 1px solid var(--ak-line); transition: background var(--ak-dur); }
+.ak-spec__item:hover { background: linear-gradient(90deg, rgba(88, 124, 109, 0.1), transparent 80%); }
+.ak-spec__syntax { color: var(--ak-blue-lo); font-size: 12.5px; word-break: break-all; }
+.ak-spec__desc { color: var(--ak-text-2); font-size: 13px; line-height: 1.6; }
+.ak-spec__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ak-spec__cell { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-left: 1px solid var(--ak-line-3); }
+.ak-spec__cell span { color: var(--ak-text-2); font-size: 12.5px; line-height: 1.5; }
+.ak-spec__rules { display: flex; flex-direction: column; gap: 8px; }
+.ak-spec__rules li { position: relative; padding-left: 18px; color: var(--ak-text-2); font-size: 13px; line-height: 1.7; }
+.ak-spec__rules li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 7px; height: 7px; border: 1px solid var(--ak-sage-lo); border-radius: 50%; }
+
+.ak-dset { display: flex; flex-direction: column; gap: 16px; }
+.ak-dset-pane { display: flex; flex-direction: column; gap: 14px; min-height: 220px; }
+.ak-dset-pane .ak-form__row { align-items: flex-start; }
+.ak-details__body { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+
+/* 剧本编辑器：正文是横格稿纸 */
+.ak-textarea--mono { font-family: var(--ak-font-mono); font-size: 12.5px; tab-size: 2; }
+.ak-editor { display: flex; flex-direction: column; gap: 12px; height: min(72vh, 760px); }
+.ak-editor__bar { display: flex; align-items: center; gap: 10px; }
+.ak-editor__bar-label { color: var(--ak-text-3); font: 400 10.5px/1 var(--ak-font-serif); letter-spacing: 0.24em; }
+.ak-editor__bar .ak-input { width: 260px; }
+.ak-editor__stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.ak-editor__split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.9fr); gap: 16px; flex: 1 1 auto; min-height: 0; }
+.ak-editor__ta {
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+  font-family: var(--ak-font-mono);
+  font-size: 12.5px;
+  line-height: 21px;
+  border: 1px solid var(--ak-line-2);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 20px, rgba(20, 26, 29, 0.06) 20px 21px) 0 12px / 100% 21px local,
+    var(--ak-bg);
+}
+.ak-editor__ta:focus { box-shadow: none; border-color: var(--ak-sage-lo); }
+.ak-editor__side { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px 14px; background: var(--ak-bg-1); border: 1px solid var(--ak-line-2); }
+.ak-editor__side-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.ak-editor__side-body .ak-spec { gap: 10px; }
+.ak-editor__warns { display: flex; flex-direction: column; gap: 6px; }
+.ak-editor__warn { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: baseline; padding: 9px 12px; border-left: 2px solid var(--ak-amber); background: linear-gradient(90deg, rgba(176, 138, 60, 0.1), transparent 80%); text-align: left; transition: background var(--ak-dur); }
+.ak-editor__warn:hover { background: linear-gradient(90deg, rgba(176, 138, 60, 0.18), transparent 80%); }
+.ak-editor__warn b { color: var(--ak-amber); font: 600 12px/1.5 var(--ak-font-mono); }
+.ak-editor__warn span { color: var(--ak-text); font-size: 12.5px; line-height: 1.55; }
+.ak-editor__warn em { grid-column: 2; color: var(--ak-text-3); font: 400 12px/1.5 var(--ak-font-mono); font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-editor__ok { padding: 12px; color: var(--ak-green); font-size: 12.5px; line-height: 1.6; border-left: 2px solid var(--ak-green); background: linear-gradient(90deg, rgba(63, 125, 102, 0.1), transparent 80%); }
+.ak-editor__note { color: var(--ak-text-2); font-size: 12.5px; line-height: 1.65; }
+.ak-editor__status-row { display: grid; grid-template-columns: minmax(90px, 0.7fr) minmax(0, 1.3fr); gap: 10px; align-items: center; }
+.ak-editor__status-row span { color: var(--ak-text-2); font-size: 12.5px; line-height: 1.4; }
+
+/* ------------------------------------------------------------ 响应式 */
+
+@media (max-width: 1080px) {
+  .ak-split { grid-template-columns: minmax(0, 1fr); }
+  .ak-split__side { position: static; max-height: 240px; }
+  .ak-editor__split { grid-template-columns: minmax(0, 1fr); }
+  .ak-editor__side { max-height: 260px; }
+}
+
+@media (max-width: 760px) {
+  .ak-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .ak-spec__item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ak-row__grid { grid-template-columns: minmax(0, 1fr); }
+}

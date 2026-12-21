@@ -100,9 +100,10 @@ export async function openDirectorSettings({ onSaved } = {}) {
         }
       },
     });
+    /* ak-input-row：让输入框吃掉剩余宽度、按钮不被压扁也不溢出到右边一列（见 base.css） */
     const modelControl = h(
       'div',
-      { style: { display: 'flex', gap: '6px', alignItems: 'center' } },
+      { class: 'ak-input-row', style: { display: 'flex', gap: '6px', alignItems: 'center' } },
       model,
       fetchModelsBtn,
       modelList

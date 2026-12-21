@@ -9,6 +9,10 @@ import { h, clear, fmtSize, fmtRelative, toast, modal, confirmDialog, promptDial
 import { iconEl } from '../core/icons.js';
 import { btn, iconBtn, tag, panel, pageHead, empty, notice, field, searchInput, stats } from '../core/kit.js';
 import { api } from '../core/api.js';
+import { isTheme } from '../core/theme.js';
+import { structureBar } from '../core/art5.js';
+import { storyCadence6 } from '../core/art6.js';
+import { threadBar } from '../core/art7.js';
 import { TEMPLATES } from '../engine/templates.js';
 
 export function createStoryView(ctx = {}) {
@@ -20,8 +24,9 @@ export function createStoryView(ctx = {}) {
     q: '',
   };
 
-  const listEl = h('div', { class: 'ak-list' });
-  const statsEl = h('div', { class: 'ak-stats' });
+  const listEl = h('div', { class: ['ak-list', isTheme('v7') ? 'ak-list--stories' : ''] });
+  /* 统计条：kit 的 stats() 返回的是整块 .ak-stats 元素，这里只占个不生成盒子的槽位 */
+  const statsEl = h('div', { style: 'display:contents' });
   const search = searchInput({
     placeholder: '搜索标题 / 作者 / 世界 / 简介…',
     onInput: (v) => {
@@ -79,13 +84,14 @@ export function createStoryView(ctx = {}) {
     const total = state.saves.length;
     const lines = state.saves.reduce((n, s) => n + (s.lines || 0), 0);
     const inputs = state.saves.reduce((n, s) => n + (s.inputs || 0), 0);
-    statsEl.append(
-      ...stats([
-        [String(total), '个故事'],
-        [String(lines), '行剧本'],
-        [String(inputs), '个行动节点'],
-      ])
-    );
+    const node = stats([
+      [String(total), '个故事'],
+      [String(lines), '行剧本'],
+      [String(inputs), '个行动节点'],
+    ]);
+    /* stats() 返回整块元素；万一哪天又改回返回数组，也别把整页渲染打断 */
+    if (node instanceof Node) statsEl.append(node);
+    else if (Array.isArray(node)) statsEl.append(h('div', { class: 'ak-stats' }, node));
   }
 
   /* ---------------------------------------------------------------- 列表 */
@@ -117,7 +123,9 @@ export function createStoryView(ctx = {}) {
           h('span', { class: 'ak-num' }, fmtSize(save.size)),
           h('span', { class: 'ak-dot' }),
           h('span', null, `${fmtRelative(save.mtime)}修改`)
-        )
+        ),
+        /* v5「澄金」结构条 / v6「圣迹」神谕节律线 / v7「星沙」行动节点线 */
+        isTheme('v5') ? structureBar(save) : isTheme('v6') ? storyCadence6(save) : isTheme('v7') ? threadBar(save) : null
       ),
       h('div', { class: 'ak-row__actions' },
         btn({ label: '开始', icon: 'play', kind: 'primary', size: 'sm', onClick: () => ctx.openPlayer && ctx.openPlayer(save.id) }),

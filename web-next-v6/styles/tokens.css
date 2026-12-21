@@ -1,0 +1,118 @@
+/* ==========================================================================
+   首言 · 设计令牌（舟味 v6「圣迹」SANCTUS · 从零重写）
+   --------------------------------------------------------------------------
+   忠实还原 Pictures\舟味3 中 01 / 02 / 03 的真实视觉比例：
+     · 92% 纯白圣光与青银大理石雾（#ffffff / #fafbfa / #f4f6f5 / #cfd9d4）
+     ·  6% 雕塑墨黑与冷银石墨（#0f1116 / #58606b / #9098a3）
+     ·  2% 手术级克制强调色：仅在 1px 子午线、3px 锚点、微弱色散边缘与 [×] 坐标点出现
+           钴蓝（#2349cc）、微金十字（#a9935b），绝不铺满按钮、卡片或边框；
+           深绯红（#c41e4d）仅留给错误态与 02 上半幅神临载入幕像素核。
+   所有有机美术底板皆采用画廊级原画文件（./media/*），彻底摒弃简笔画 SVG。
+   ========================================================================== */
+
+:root {
+  /* ---- 圣白与青银矿物基底（92%） ---- */
+  --ak-bg: #ffffff;
+  --ak-bg-1: #ffffff;
+  --ak-bg-2: #f7f8f7;
+  --ak-bg-3: #eff2f0;
+  --ak-bg-4: #d8dfdc;
+  --ak-void: #f4f6f5;
+
+  /* 01.jpg 青银圣雾 */
+  --ak-mist: #cfd9d4;
+  --ak-mist-soft: rgba(207, 217, 212, 0.28);
+  --ak-mist-deep: #8d9e99;
+
+  /* ---- 发丝线条（中性墨灰，绝非蓝框） ---- */
+  --ak-line: rgba(15, 17, 22, 0.08);
+  --ak-line-2: rgba(15, 17, 22, 0.15);
+  --ak-line-3: rgba(15, 17, 22, 0.34);
+
+  /* ---- 雕塑墨黑与石墨文字（6%） ---- */
+  --ak-ink: #0f1116;
+  --ak-text: #181c22;
+  --ak-text-2: #58606b;
+  --ak-text-3: #9098a3;
+  --ak-white: #ffffff;
+
+  /* ---- 手术级极微强调色（2%） ---- */
+  --ak-blue: #2349cc;
+  --ak-blue-hi: #345be0;
+  --ak-blue-lo: #173396;
+  --ak-blue-dim: rgba(35, 73, 204, 0.06);
+
+  --ak-gold: #a9935b;
+  --ak-gold-hi: #dfd4b6;
+  --ak-gold-lo: #7f6c3d;
+  --ak-gold-dim: rgba(169, 147, 91, 0.13);
+
+  --ak-red: #c41e4d;
+  --ak-red-dim: rgba(196, 30, 77, 0.07);
+
+  /* 兼容语义别名 */
+  --ak-cyan: #486066;
+  --ak-cyan-dim: rgba(72, 96, 102, 0.08);
+  --ak-amber: #7f6c3d;
+  --ak-amber-dim: rgba(169, 147, 91, 0.14);
+  --ak-green: #2349cc;
+  --ak-green-dim: rgba(35, 73, 204, 0.06);
+
+  /* ---- 按钮：纯正高定黑白单色对比（致敬 03.PNG 与 IMG_3326） ---- */
+  --ak-btn-bg: #ffffff;
+  --ak-btn-bd: rgba(15, 17, 22, 0.22);
+  --ak-btn-fg: #181c22;
+  --ak-btn-bg-hi: #0f1116;
+  --ak-btn-fg-hi: #ffffff;
+
+  /* ---- 字体体系 ---- */
+  --ak-font: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "HarmonyOS Sans SC",
+    "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
+  --ak-font-serif: Georgia, "Times New Roman", "Songti SC", "STSong", "SimSun",
+    "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --ak-font-en: "Bahnschrift", "DIN Alternate", "Oswald", "Roboto Condensed", "Arial Narrow",
+    "Segoe UI", sans-serif;
+  --ak-font-mono: "Cascadia Mono", Consolas, "JetBrains Mono", "SF Mono", Menlo,
+    "Courier New", monospace;
+
+  /* ---- 动效 ---- */
+  --ak-ease: cubic-bezier(0.22, 0.72, 0.2, 1);
+  --ak-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ak-dur: 210ms;
+
+  /* ---- 极简画廊影调（绝无蓝色发光投影） ---- */
+  --ak-radius: 0px;
+  --ak-shadow: 0 1px 0 rgba(15, 17, 22, 0.04), 0 18px 44px -26px rgba(15, 17, 22, 0.16);
+  --ak-shadow-hi: 0 22px 54px -24px rgba(15, 17, 22, 0.22);
+  --ak-focus: 0 0 0 2px rgba(35, 73, 204, 0.2);
+
+  /* ---- 层级 ---- */
+  --ak-z-topbar: 20;
+  --ak-z-player: 500;
+  --ak-z-modal: 700;
+  --ak-z-toast: 900;
+
+  /* ---- 条码 ---- */
+  --ak-barcode: repeating-linear-gradient(
+    90deg,
+    currentColor 0 1px, transparent 1px 3px,
+    currentColor 3px 4px, transparent 4px 6px,
+    currentColor 6px 8px, transparent 8px 10px,
+    currentColor 10px 11px, transparent 11px 14px,
+    currentColor 14px 16px, transparent 16px 18px
+  );
+
+  /* ---- 极淡建筑网格（纯中性银灰，不抢视觉） ---- */
+  --ak-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cpath d='M96 .5H.5V96' fill='none' stroke='%230f1116' stroke-opacity='.045' stroke-width='.75'/%3E%3Cpath d='M93 .5H96M95.5 0V3.5' fill='none' stroke='%230f1116' stroke-opacity='.16' stroke-width='.8'/%3E%3C/svg%3E");
+
+  /* ---- 03.PNG 极细墨黑十字准星（+） ---- */
+  --ak-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 13 13'%3E%3Cpath d='M6.5 1V12M1 6.5H12' stroke='%230f1116' stroke-width='.9'/%3E%3C/svg%3E");
+  --ak-cross-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 15 15'%3E%3Cpath d='M7.5 1V14M1 7.5H14' stroke='%23a9935b' stroke-width='.9'/%3E%3C/svg%3E");
+
+  /* ---- 画廊级美术底板（相对 styles/ 路径，独立版与合并版通用） ---- */
+  --ak-art-story: url("./media/celadon-mist.jpg");
+  --ak-art-world: url("./media/shrine-plate.jpg");
+  --ak-art-assets: url("./media/marble-halo.jpg");
+  --ak-art-veil: url("./media/theophany-veil.jpg");
+  --ak-art-standin: url("./media/seraph-standin.png");
+}
