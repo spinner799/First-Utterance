@@ -9,6 +9,10 @@
 
 import { h } from './dom.js';
 import { iconEl } from './icons.js';
+import { isTheme } from './theme.js';
+import { mountHero } from './art5.js';
+import { mountSanctumHero } from './art6.js';
+import { mountHero as mountHero7 } from './art7.js';
 
 /* ------------------------------------------------------------------ 按钮 */
 
@@ -107,7 +111,9 @@ export function panel({ title, sub, actions, children, flush = false, accent = t
 
 /** 页头：标签条 + 编号 + 中文标题 + 英文小标 + 说明 + 右侧动作 */
 export function pageHead({ idx = '01', title, en = '', sub = '', actions = [] } = {}) {
-  return h('header', { class: 'ak-phead' },
+  // 页头右侧那个巨大的衬线字母：取英文名的首字母，没有就用标题的首字
+  const letter = String(en || title || 'S').trim().charAt(0).toUpperCase();
+  const el = h('header', { class: 'ak-phead', dataset: { letter } },
     h('div', { class: 'ak-phead__main' },
       h('div', { class: 'ak-phead__tag' }, `OPERATION ${idx}${en ? ` · ${en}` : ''}`),
       h('div', { class: 'ak-phead__line' },
@@ -119,6 +125,11 @@ export function pageHead({ idx = '01', title, en = '', sub = '', actions = [] } 
     ),
     actions && actions.length ? h('div', { class: 'ak-phead__actions' }, actions) : null
   );
+  /* v5「澄金」/ v6「圣迹」/ v7「星沙」各自挂载独立页头艺术，其余主题保持纯 CSS */
+  if (isTheme('v5')) mountHero(el, { idx, letter, en });
+  else if (isTheme('v6')) mountSanctumHero(el, { idx, letter, en });
+  else if (isTheme('v7')) mountHero7(el, { idx, letter, en });
+  return el;
 }
 
 /** 小节标题 */

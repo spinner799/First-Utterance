@@ -15,6 +15,7 @@
  */
 
 import { h, clear, nextFrame } from '../core/dom.js';
+import { isTheme } from '../core/theme.js';
 import { parseInline } from './parser.js';
 import { Timeline, composeTransform, shakeKeyframes, hashColor, hashGradient } from './effects.js';
 import { CANCELLED } from './runtime.js';
@@ -96,6 +97,19 @@ export class VNStage {
     this.bgLayers = [bgLayer(0), bgLayer(1)];
 
     this.el = {
+      /* v7「星沙」：没有背景图时露出来的底 —— 淡晕 + 白色剪影 + 钴蓝轨道（学 01），有背景图时被盖住。
+         只在 v7 下建这个节点：别的主题没有它的样式，绝不能挂进来。 */
+      deco: isTheme('v7')
+        ? h('div', { class: 'vn-deco' },
+            h('i', { class: 'vn-deco__wash' }),
+            h('i', { class: 'vn-deco__orbit' }),
+            h('i', { class: 'vn-deco__orbit is-two' }),
+            h('i', { class: 'vn-deco__orbit is-three' }),
+            h('img', { class: 'vn-deco__sil', src: './styles/v7/media/sil-girl.png', alt: '', draggable: 'false' }),
+            h('b', { class: 'vn-deco__letter' }, 'S'),
+            h('span', { class: 'vn-deco__tag' }, 'FIRST UTTERANCE')
+          )
+        : null,
       bg: h('div', { class: 'vn-bg' }, this.bgLayers),
       sprites: h('div', { class: 'vn-sprites' }),
       /* 演出 CG：全屏一张图，压在立绘之上、黑屏与闪光之下 */
@@ -179,6 +193,7 @@ export class VNStage {
     );
 
     const frame = h('div', { class: 'vn-stage' },
+      this.el.deco,
       this.el.bg,
       this.el.sprites,
       this.el.cg,
@@ -784,6 +799,7 @@ export class VNStage {
     let url = null;
     let placeholder = false;
     let used = name;
+    let preloaded = null;
     if (name !== '__black__') {
       url = this.resolveBackground(name);
       if (!url) {
@@ -802,8 +818,11 @@ export class VNStage {
           this.notice(`找不到背景图「${name}」，已用占位色块代替（第 ${ins?.line ?? '?'} 行）`, 'warn');
         }
       }
-      await this._preload(url);
+      preloaded = await this._preload(url);
     }
+
+    /* v5「澄金」：背景图交给 CSS，舞台底部的水面用同一张图做倒影 */
+    if (isTheme('v5')) this._paintWater(url, preloaded, type === 'none' || dur === 0);
 
     const nextIndex = 1 - this._bgActive;
     const next = this.bgLayers[nextIndex];
@@ -862,15 +881,38 @@ export class VNStage {
     this._bgName = used;
   }
 
+  /**
+   * v5「澄金」：把当前背景图交给 CSS（--vn5-bg / --vn5-ar），
+   * 舞台底部的水面用同一张图做倒影；换图时重播一圈涟漪。别的主题不调它。
+   */
+  _paintWater(url, img, instant = false) {
+    const bg = this.el.bg;
+    const ar = img && img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
+    if (url && ar) {
+      bg.style.setProperty('--vn5-bg', `url("${url}")`);
+      bg.style.setProperty('--vn5-ar', ar.toFixed(4));
+      bg.classList.add('has-water');
+    } else {
+      bg.style.removeProperty('--vn5-bg');
+      bg.style.removeProperty('--vn5-ar');
+      bg.classList.remove('has-water');
+    }
+    bg.classList.remove('is-rippling');
+    if (instant) return;
+    void bg.offsetWidth;
+    bg.classList.add('is-rippling');
+  }
+
+  /* 预载一张图；resolve 的是 Image 本身（失败 / 超时也 resolve，naturalWidth 为 0） */
   _preload(url) {
-    if (!url) return Promise.resolve();
+    if (!url) return Promise.resolve(null);
     return new Promise((resolve) => {
       const img = new Image();
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
-        resolve();
+        resolve(img);
       };
       img.onload = finish;
       img.onerror = finish;

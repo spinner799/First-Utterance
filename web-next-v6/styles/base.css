@@ -1,0 +1,778 @@
+/* ==========================================================================
+   首言 · 基础原子（舟味 v6「圣迹」SANCTUS · 零复用重写）
+   --------------------------------------------------------------------------
+   极简画廊专著语言：纯白纸面 + 雕塑墨黑字体 + 极细 1px 矿物灰线 + 微量钴蓝点睛。
+   无黑条标签块、无蓝色泛滥、无厚重投影。
+   ========================================================================== */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html,
+body { height: 100%; margin: 0; }
+
+body {
+  background: var(--ak-bg);
+  color: var(--ak-text);
+  font: 14px/1.62 var(--ak-font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+::selection { background: rgba(207, 217, 212, 0.55); color: var(--ak-ink); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ak-bg-4); border: 2px solid #ffffff; }
+::-webkit-scrollbar-thumb:hover { background: var(--ak-text-3); }
+
+a { color: var(--ak-ink); text-decoration: none; border-bottom: 1px solid var(--ak-line-3); }
+a:hover { color: var(--ak-blue); border-bottom-color: var(--ak-blue); }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+:focus-visible { outline: 1px solid var(--ak-blue); outline-offset: 2px; }
+
+.ic-svg { display: inline-flex; width: 15px; height: 15px; flex: none; }
+.ic-svg svg { display: block; width: 100%; height: 100%; }
+
+/* ------------------------------------------------------------------ 文字小件 */
+
+.ak-num { font-family: var(--ak-font-mono); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+/* 极简斜杠分隔符感的小圆环 */
+.ak-dot {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 9px;
+  border-radius: 50%;
+  background: var(--ak-text-3);
+  vertical-align: middle;
+}
+
+.ak-label { font: 600 10.5px/1.4 var(--ak-font-en); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ak-text-3); }
+
+.ak-mono { font-family: var(--ak-font-mono); font-size: 12px; letter-spacing: 0.04em; }
+
+.ak-kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--ak-line-2);
+  border-bottom: 2px solid var(--ak-ink);
+  background: #ffffff;
+  font: 600 11px/1.5 var(--ak-font-mono);
+  text-align: center;
+  color: var(--ak-ink);
+}
+
+.ak-link { color: var(--ak-ink); cursor: pointer; border-bottom: 1px solid var(--ak-line-3); }
+.ak-link:hover { color: var(--ak-blue); border-bottom-color: var(--ak-blue); }
+
+.ak-code {
+  padding: 1px 6px;
+  background: var(--ak-void);
+  border: 1px solid var(--ak-line);
+  font: 12px/1.6 var(--ak-font-mono);
+  color: var(--ak-ink);
+  white-space: nowrap;
+}
+
+/* 建筑分隔线：左短墨段 + 中心等宽字 + 右长细灰线 */
+.ak-hr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0;
+  font: 500 10px/1 var(--ak-font-mono);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ak-text-3);
+}
+.ak-hr::before,
+.ak-hr::after { content: ''; flex: 1; height: 1px; background: var(--ak-line); }
+.ak-hr::before { flex: 0 0 24px; background: var(--ak-ink); }
+
+.ak-barcode { width: 52px; height: 11px; background: var(--ak-barcode); opacity: 0.45; flex: none; }
+
+.ak-hazard { height: 6px; background: repeating-linear-gradient(-45deg, rgba(15, 17, 22, 0.16) 0 4px, transparent 4px 10px); }
+
+/* ------------------------------------------------------------------ 按钮（高定黑白单色 + 手术级钴蓝微触） */
+
+.ak-btn {
+  appearance: none;
+  display: inline-flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.ak-btn__in {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 17px;
+  border: 1px solid var(--ak-btn-bd);
+  background: var(--ak-btn-bg);
+  color: var(--ak-btn-fg);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  transition:
+    background var(--ak-dur) var(--ak-ease),
+    color var(--ak-dur) var(--ak-ease),
+    border-color var(--ak-dur) var(--ak-ease),
+    transform 120ms var(--ak-ease);
+}
+.ak-btn__in > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.ak-btn .ic-svg { width: 14px; height: 14px; }
+
+.ak-btn:hover .ak-btn__in {
+  background: var(--ak-bg-3);
+  border-color: var(--ak-ink);
+  color: var(--ak-ink);
+}
+.ak-btn:active .ak-btn__in { transform: translateY(1px); }
+.ak-btn:focus-visible { outline: none; }
+.ak-btn:focus-visible .ak-btn__in { outline: 1px solid var(--ak-blue); outline-offset: 2px; }
+
+.ak-btn--sm .ak-btn__in { height: 30px; padding: 0 13px; gap: 6px; font-size: 12.5px; }
+.ak-btn--lg .ak-btn__in { height: 44px; padding: 0 24px; font-size: 14px; }
+.ak-btn--block { display: flex; width: 100%; }
+.ak-btn--block .ak-btn__in { flex: 1; }
+
+/* primary：纯粹墨黑高定块 + 纯白字；仅在右上角悬停浮出一枚 3px 手术钴蓝方点 */
+.ak-btn--primary .ak-btn__in {
+  background: var(--ak-ink);
+  border-color: var(--ak-ink);
+  color: #ffffff;
+  font-weight: 600;
+}
+.ak-btn--primary .ak-btn__in::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 3px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.45);
+  transition: background var(--ak-dur) var(--ak-ease);
+}
+.ak-btn--primary:hover .ak-btn__in {
+  background: #1d222d;
+  border-color: var(--ak-ink);
+  color: #ffffff;
+}
+.ak-btn--primary:hover .ak-btn__in::after { background: #6d92ff; }
+
+/* accent：青银圣雾纸面底 + 墨黑细框（如顶栏「导演接口」） */
+.ak-btn--accent .ak-btn__in {
+  background: var(--ak-bg-2);
+  border-color: rgba(15, 17, 22, 0.32);
+  color: var(--ak-ink);
+  font-weight: 600;
+}
+.ak-btn--accent:hover .ak-btn__in {
+  background: var(--ak-ink);
+  border-color: var(--ak-ink);
+  color: #ffffff;
+}
+
+/* danger：克制绯红描边 */
+.ak-btn--danger .ak-btn__in { background: #ffffff; border-color: rgba(196, 30, 77, 0.48); color: var(--ak-red); }
+.ak-btn--danger:hover .ak-btn__in { background: var(--ak-red); border-color: var(--ak-red); color: #ffffff; }
+
+.ak-btn--ghost .ak-btn__in { background: transparent; border-color: transparent; color: var(--ak-text-2); }
+.ak-btn--ghost:hover .ak-btn__in { background: var(--ak-bg-2); border-color: transparent; color: var(--ak-ink); }
+
+.ak-btn:disabled { opacity: 0.36; pointer-events: none; }
+
+/* 方形图标按钮：纯白极简细线 */
+.ak-ibtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  border: 1px solid var(--ak-line-2);
+  background: #ffffff;
+  color: var(--ak-text-2);
+  transition: background var(--ak-dur) var(--ak-ease), color var(--ak-dur) var(--ak-ease), border-color var(--ak-dur) var(--ak-ease);
+}
+.ak-ibtn:hover { background: var(--ak-ink); border-color: var(--ak-ink); color: #ffffff; }
+.ak-ibtn.is-danger:hover { background: var(--ak-red); border-color: var(--ak-red); color: #ffffff; }
+.ak-ibtn.is-on { background: var(--ak-bg-3); border-color: var(--ak-ink); color: var(--ak-ink); }
+.ak-ibtn--sm { width: 26px; height: 26px; }
+.ak-ibtn--sm .ic-svg { width: 13.5px; height: 13.5px; }
+
+/* ------------------------------------------------------------------ 标签 / 铭牌（极简矿物纸签） */
+
+.ak-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--ak-line-2);
+  background: #ffffff;
+  color: var(--ak-text-2);
+  font: 500 11px/1 var(--ak-font);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ak-tag--accent { border-color: rgba(15, 17, 22, 0.28); background: var(--ak-bg-2); color: var(--ak-ink); }
+.ak-tag--cyan { border-color: rgba(141, 158, 153, 0.45); background: rgba(207, 217, 212, 0.2); color: #3c4e4b; }
+.ak-tag--ok { border-color: rgba(35, 73, 204, 0.35); color: var(--ak-blue); }
+.ak-tag--warn { border-color: rgba(169, 147, 91, 0.52); background: var(--ak-gold-dim); color: var(--ak-gold-lo); }
+.ak-tag--bad { border-color: rgba(196, 30, 77, 0.48); background: var(--ak-red-dim); color: var(--ak-red); }
+
+/* 极简等宽标片：纯细黑框 + 墨字（不铺大黑块） */
+.ak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 19px;
+  padding: 0 7px;
+  border: 1px solid var(--ak-ink);
+  background: #ffffff;
+  color: var(--ak-ink);
+  font: 600 10px/1 var(--ak-font-mono);
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+.ak-chip--accent { background: var(--ak-ink); color: #ffffff; }
+
+/* ------------------------------------------------------------------ 面板（无重影画廊纸板） */
+
+.ak-panel {
+  position: relative;
+  border: 1px solid var(--ak-line-2);
+  background: #ffffff;
+}
+/* 仅左上角一枚极细墨色十字准星（03.PNG 语言） */
+.ak-panel--accent::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 13px;
+  height: 13px;
+  background: var(--ak-cross) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.ak-panel__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 15px 20px 13px;
+  border-bottom: 1px solid var(--ak-line);
+}
+.ak-panel__title { font: 700 15px/1.35 var(--ak-font-serif); letter-spacing: 0.08em; color: var(--ak-ink); }
+.ak-panel__sub { font: 11px/1.4 var(--ak-font-mono); letter-spacing: 0.1em; color: var(--ak-text-3); }
+.ak-panel__spacer { flex: 1; }
+.ak-panel__body { padding: 18px 20px; }
+.ak-panel__body--flush { padding: 0; }
+.ak-panel__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 13px 20px;
+  border-top: 1px solid var(--ak-line);
+  background: var(--ak-bg-2);
+}
+.ak-panel--form .ak-panel__body { display: grid; gap: 14px; }
+
+/* ------------------------------------------------------------------ 页头（专著双联版式，零黑条、零蓝框） */
+
+.ak-phead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 292px;
+  margin-bottom: 30px;
+  padding: 18px 0 32px;
+  border-bottom: 1px solid var(--ak-line-2);
+}
+/* 底边左端一段极细墨线 + 一枚 3px 手术钴蓝锚点 */
+.ak-phead::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 88px;
+  height: 2px;
+  background: var(--ak-ink);
+  pointer-events: none;
+}
+.ak-phead::after {
+  content: '';
+  position: absolute;
+  left: 92px;
+  bottom: -2px;
+  width: 4px;
+  height: 4px;
+  background: var(--ak-blue);
+  pointer-events: none;
+}
+
+.ak-phead__main { position: relative; z-index: 2; max-width: 520px; }
+
+/* 极简无底眉标：纯文字 + 左端 1px 竖线 */
+.ak-phead__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--ak-ink);
+  color: var(--ak-text-2);
+  font: 600 10.5px/1.2 var(--ak-font-mono);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.ak-phead__line { display: flex; align-items: baseline; gap: 18px; margin-top: 16px; }
+
+/* 03.PNG 雕塑衬线大编号：极克制光学重影 */
+.ak-phead__idx {
+  font: 700 66px/0.84 var(--ak-font-serif);
+  letter-spacing: -0.02em;
+  color: var(--ak-ink);
+  text-shadow: -1.5px 0 rgba(196, 30, 77, 0.16), 2px 0 rgba(35, 73, 204, 0.24);
+}
+.ak-phead__title {
+  margin: 0;
+  font: 700 36px/1.12 var(--ak-font-serif);
+  letter-spacing: 0.18em;
+  color: var(--ak-ink);
+}
+.ak-phead__en {
+  display: inline-flex;
+  align-items: center;
+  font: 500 12px/1 var(--ak-font-mono);
+  letter-spacing: 0.36em;
+  color: var(--ak-text-3);
+}
+.ak-phead__en::before {
+  content: '/';
+  margin-right: 10px;
+  color: var(--ak-blue);
+  font-weight: 700;
+}
+
+.ak-phead__sub { max-width: 470px; margin: 16px 0 0; color: var(--ak-text-2); font-size: 13.5px; line-height: 1.85; }
+
+.ak-phead__actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+/* ------------------------------------------------------------------ 小节标题 */
+
+.ak-sect { display: flex; align-items: baseline; gap: 12px; margin: 24px 0 12px; }
+.ak-sect b { position: relative; padding-left: 14px; font: 700 15px/1.4 var(--ak-font-serif); letter-spacing: 0.1em; color: var(--ak-ink); }
+.ak-sect b::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: 1px solid var(--ak-ink);
+  background: #ffffff;
+}
+.ak-sect span { font: 11px/1.4 var(--ak-font-mono); letter-spacing: 0.1em; color: var(--ak-text-3); }
+
+/* ------------------------------------------------------------------ 空态 / 提示 */
+
+.ak-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 52px 20px;
+  border: 1px dashed var(--ak-line-2);
+  background: var(--ak-bg-2);
+  color: var(--ak-text-3);
+  font-size: 13px;
+  text-align: center;
+}
+.ak-empty__ic {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 1px solid var(--ak-line-3);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ak-ink);
+}
+.ak-empty__ic .ic-svg { width: 20px; height: 20px; }
+.ak-empty b { font: 700 16.5px/1.4 var(--ak-font-serif); letter-spacing: 0.12em; color: var(--ak-ink); }
+.ak-empty .ak-btn { margin-top: 8px; }
+.ak-empty.is-error { border-color: rgba(196, 30, 77, 0.45); color: var(--ak-red); }
+.ak-empty.is-error .ak-empty__ic { border-color: var(--ak-red); color: var(--ak-red); }
+
+.ak-notice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 16px 13px 18px;
+  border: 1px solid var(--ak-line);
+  border-left: 2px solid var(--ak-ink);
+  background: var(--ak-bg-2);
+  color: var(--ak-text-2);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.ak-notice__ic { display: inline-flex; margin-top: 2px; color: var(--ak-ink); }
+.ak-notice__body { min-width: 0; }
+.ak-notice__body b { display: block; margin-bottom: 2px; color: var(--ak-ink); font-size: 13.5px; letter-spacing: 0.04em; }
+.ak-notice__body p { margin: 0; }
+.ak-notice__body p + p { margin-top: 4px; }
+.ak-notice--ok { border-left-color: var(--ak-blue); }
+.ak-notice--ok .ak-notice__ic { color: var(--ak-blue); }
+.ak-notice--warn { border-left-color: var(--ak-gold); background: var(--ak-gold-dim); }
+.ak-notice--warn .ak-notice__ic { color: var(--ak-gold-lo); }
+.ak-notice--error { border-left-color: var(--ak-red); background: var(--ak-red-dim); }
+.ak-notice--error .ak-notice__ic { color: var(--ak-red); }
+
+/* ------------------------------------------------------------------ 表单（含防错位约束） */
+
+.ak-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; align-content: start; }
+.ak-field__label { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--ak-text-2); }
+.ak-field__hint { color: var(--ak-text-3); font-size: 12px; line-height: 1.65; }
+
+.ak-input-row { min-width: 0; }
+.ak-input-row > .ak-input { flex: 1 1 0; width: auto; min-width: 0; }
+.ak-input-row > .ak-btn { flex: none; }
+
+.ak-input,
+.ak-textarea,
+.ak-select {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ak-line-2);
+  border-radius: 0;
+  background: var(--ak-void);
+  color: var(--ak-text);
+  font: 13.5px/1.5 var(--ak-font);
+  outline: none;
+  transition: border-color var(--ak-dur) var(--ak-ease), background var(--ak-dur) var(--ak-ease);
+}
+.ak-input::placeholder,
+.ak-textarea::placeholder { color: var(--ak-text-3); }
+.ak-input:focus,
+.ak-textarea:focus,
+.ak-select:focus {
+  border-color: var(--ak-ink);
+  background: #ffffff;
+  box-shadow: inset 0 -1.5px 0 var(--ak-blue);
+}
+.ak-input:disabled,
+.ak-textarea:disabled,
+.ak-select:disabled { opacity: 0.48; cursor: not-allowed; }
+
+.ak-textarea { height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.75; resize: vertical; }
+.ak-input--mono { font-family: var(--ak-font-mono); font-size: 12.5px; }
+.ak-input--num { font-family: var(--ak-font-mono); text-align: right; }
+.ak-input--sm { width: auto; height: 28px; padding: 0 8px; font-size: 12.5px; }
+
+.ak-select {
+  appearance: none;
+  padding-right: 30px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ak-ink) 50%),
+    linear-gradient(135deg, var(--ak-ink) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 15px, calc(100% - 11px) 15px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.ak-check { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; cursor: pointer; }
+.ak-check input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1px solid var(--ak-line-3);
+  border-radius: 0;
+  background: #ffffff;
+  cursor: pointer;
+}
+.ak-check input:checked { border-color: var(--ak-ink); background: var(--ak-ink); }
+.ak-check input:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4.5px;
+  height: 8.5px;
+  border: solid #ffffff;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+/* ------------------------------------------------------------------ 子选项卡：极简专著编排（无圆点堆砌） */
+
+.ak-tabs { display: flex; flex-wrap: wrap; gap: 0 30px; border-bottom: 1px solid var(--ak-line); }
+.ak-tabs > .ak-tabs { flex: 1; border-bottom: 0; }
+
+.ak-tab {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 12px 0 13px;
+  border: 0;
+  background: none;
+  color: var(--ak-text-3);
+  font: 500 13.5px/1 var(--ak-font);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  transition: color var(--ak-dur) var(--ak-ease);
+}
+.ak-tab .ic-svg { width: 14px; height: 14px; opacity: 0.65; }
+.ak-tab:hover { color: var(--ak-ink); }
+.ak-tab.is-active { color: var(--ak-ink); font-weight: 600; }
+.ak-tab.is-active .ic-svg { opacity: 1; }
+.ak-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: var(--ak-ink);
+}
+.ak-tab.is-active::before {
+  content: '';
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  width: 3px;
+  height: 3px;
+  background: var(--ak-blue);
+}
+.ak-tab__hint { margin-left: 2px; font: 11px/1 var(--ak-font-mono); letter-spacing: 0.04em; color: var(--ak-text-3); }
+
+/* ------------------------------------------------------------------ 二选一开关 */
+
+.ak-switch { display: inline-flex; border: 1px solid var(--ak-line-2); background: #ffffff; }
+.ak-switch__btn {
+  appearance: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ak-text-2);
+  font: 500 12px/1 var(--ak-font);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  transition: background var(--ak-dur) var(--ak-ease), color var(--ak-dur) var(--ak-ease);
+}
+.ak-switch__btn + .ak-switch__btn { border-left: 1px solid var(--ak-line); }
+.ak-switch__btn:hover { background: var(--ak-bg-2); color: var(--ak-ink); }
+.ak-switch__btn.is-active { background: var(--ak-ink); color: #ffffff; font-weight: 600; }
+
+/* ------------------------------------------------------------------ 键值表 / 统计 / 滑块 */
+
+.ak-kv { display: grid; grid-template-columns: max-content 1fr; gap: 7px 20px; align-items: baseline; }
+.ak-kv > span { color: var(--ak-text-3); font: 11.5px/1.5 var(--ak-font-mono); letter-spacing: 0.06em; }
+.ak-kv > b { min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+
+.ak-stats { display: flex; align-items: flex-end; gap: 38px; }
+.ak-stat { position: relative; display: flex; align-items: baseline; gap: 9px; }
+.ak-stat b { font: 700 28px/0.9 var(--ak-font-serif); letter-spacing: -0.01em; color: var(--ak-ink); }
+.ak-stat span { font-size: 12px; letter-spacing: 0.12em; color: var(--ak-text-2); }
+.ak-stat + .ak-stat::before {
+  content: '/';
+  position: absolute;
+  left: -22px;
+  bottom: 2px;
+  color: var(--ak-line-3);
+  font: 400 14px/1 var(--ak-font-mono);
+}
+
+.ak-slider { display: grid; gap: 8px; }
+.ak-slider__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ak-slider__label { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--ak-text-2); }
+.ak-range { appearance: none; width: 100%; height: 18px; margin: 0; background: transparent; cursor: pointer; --pct: 50%; }
+.ak-range::-webkit-slider-runnable-track { height: 1.5px; background: linear-gradient(90deg, var(--ak-ink) var(--pct), var(--ak-line-2) var(--pct)); }
+.ak-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4.25px;
+  border: 1.5px solid var(--ak-ink);
+  border-radius: 50%;
+  background: #ffffff;
+}
+.ak-range::-moz-range-track { height: 1.5px; background: var(--ak-line-2); }
+.ak-range::-moz-range-progress { height: 1.5px; background: var(--ak-ink); }
+.ak-range::-moz-range-thumb { width: 10px; height: 10px; border: 1.5px solid var(--ak-ink); border-radius: 50%; background: #ffffff; }
+.ak-range-box { width: 104px; }
+
+/* ------------------------------------------------------------------ 弹窗：过曝圣白雾幕上的纯白建筑独石 */
+
+.ak-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ak-z-modal);
+  display: grid;
+  place-items: center;
+  padding: 30px;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.ak-modal-root.is-in { opacity: 1; }
+.ak-modal__mask { position: absolute; inset: 0; background: rgba(248, 250, 249, 0.8); backdrop-filter: blur(12px); }
+
+.ak-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--modal-w, 640px), 100%);
+  max-height: calc(100vh - 60px);
+  border: 1px solid rgba(15, 17, 22, 0.28);
+  background: #ffffff;
+  box-shadow: 0 32px 76px -28px rgba(15, 17, 22, 0.24);
+  transform: translateY(10px);
+  transition: transform 260ms var(--ak-ease-out);
+}
+.ak-modal-root.is-in .ak-modal { transform: none; }
+/* 四角极细墨色十字准星（03.PNG 语言） */
+.ak-modal::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  background:
+    var(--ak-cross) left top / 13px 13px no-repeat,
+    var(--ak-cross) right top / 13px 13px no-repeat,
+    var(--ak-cross) left bottom / 13px 13px no-repeat,
+    var(--ak-cross) right bottom / 13px 13px no-repeat;
+  pointer-events: none;
+}
+
+.ak-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px 16px 24px;
+  border-bottom: 1px solid var(--ak-line);
+  background: #ffffff;
+  color: var(--ak-ink);
+}
+.ak-modal__titles { flex: 1; min-width: 0; }
+.ak-modal__title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 700 18px/1.3 var(--ak-font-serif);
+  letter-spacing: 0.16em;
+  color: var(--ak-ink);
+}
+/* 03.PNG [×] 小方印 */
+.ak-modal__title::before {
+  content: '×';
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--ak-ink);
+  font: 400 11px/1 var(--ak-font-mono);
+  color: var(--ak-ink);
+  flex: none;
+}
+.ak-modal__sub { margin-top: 4px; padding-left: 25px; font: 10.5px/1.4 var(--ak-font-mono); letter-spacing: 0.16em; color: var(--ak-text-3); }
+.ak-modal__body { padding: 22px 24px; overflow: auto; }
+.ak-modal__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 13px 24px; border-top: 1px solid var(--ak-line); background: var(--ak-bg-2); }
+
+.ak-confirm-text { font-size: 14px; line-height: 1.85; }
+.ak-prompt { display: grid; gap: 8px; }
+.ak-prompt__label { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--ak-text-2); }
+
+/* ------------------------------------------------------------------ 提示条：画廊纸签 */
+
+.ak-toast-host { position: fixed; right: 26px; bottom: 26px; z-index: var(--ak-z-toast); display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+
+.ak-toast {
+  position: relative;
+  min-width: 260px;
+  max-width: 460px;
+  padding: 13px 20px 14px 22px;
+  border: 1px solid rgba(15, 17, 22, 0.24);
+  border-left: 3px solid var(--ak-ink);
+  background: rgba(255, 255, 255, 0.97);
+  color: var(--ak-ink);
+  font-size: 13px;
+  line-height: 1.65;
+  box-shadow: var(--ak-shadow);
+  opacity: 0;
+  transform: translateX(16px);
+  transition: opacity 280ms var(--ak-ease-out), transform 280ms var(--ak-ease-out);
+}
+.ak-toast.is-in { opacity: 1; transform: none; }
+.ak-toast.is-ok { border-left-color: var(--ak-blue); }
+.ak-toast.is-warn { border-left-color: var(--ak-gold); }
+.ak-toast.is-error { border-color: rgba(196, 30, 77, 0.45); border-left-color: var(--ak-red); color: #841435; }
+
+/* ------------------------------------------------------------------ 折叠块 / 导演设置 / 转圈 */
+
+.ak-details { border: 1px solid var(--ak-line-2); background: #ffffff; }
+.ak-details + .ak-details { margin-top: -1px; }
+.ak-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  list-style: none;
+  cursor: pointer;
+}
+.ak-details > summary::-webkit-details-marker { display: none; }
+.ak-details > summary::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--ak-ink);
+  background: #ffffff;
+  transition: transform var(--ak-dur) var(--ak-ease), background var(--ak-dur) var(--ak-ease);
+}
+.ak-details[open] > summary::before { background: var(--ak-ink); transform: rotate(45deg); }
+.ak-details__body { padding: 0 16px 14px 31px; color: var(--ak-text-2); font-size: 13px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.ak-dset { display: grid; gap: 16px; }
+.ak-dset-pane { min-width: 0; }
+
+.ak-spin {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--ak-line-2);
+  border-top-color: var(--ak-ink);
+  border-radius: 50%;
+  animation: ak-spin 0.8s linear infinite;
+}
+
+@keyframes ak-spin { to { transform: rotate(360deg); } }

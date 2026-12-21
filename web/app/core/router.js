@@ -99,6 +99,20 @@ export function createRouter({ mount, navMount = null, routes, context = {}, ini
       if (view && typeof view.refresh === 'function') return view.refresh();
       return undefined;
     },
+    /** 当前界面有没有没保存的改动（合并版切主题前会问一句） */
+    isDirty() {
+      return items.some((item) => typeof item.view.isDirty === 'function' && item.view.isDirty());
+    },
+    /**
+     * 拆掉整条路由：摘掉 hashchange 监听，让每个视图收尾。
+     * 合并版切换主题时要把三个界面按新主题重建，就先调它。
+     */
+    destroy() {
+      window.removeEventListener('hashchange', onHash);
+      for (const item of items) {
+        if (typeof item.view.destroy === 'function') item.view.destroy();
+      }
+    },
   };
 
   // 把 router 交给各视图（视图创建时还拿不到它）
@@ -113,7 +127,8 @@ export function createRouter({ mount, navMount = null, routes, context = {}, ini
     return idx >= 0 ? idx : initial;
   };
   router.fromHash = fromHash;
-  window.addEventListener('hashchange', () => router.go(fromHash(), { silent: true }));
+  const onHash = () => router.go(fromHash(), { silent: true });
+  window.addEventListener('hashchange', onHash);
 
   return router;
 }
